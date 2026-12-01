@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Imagen de la galería. Pública mientras la propiedad es visible; si está en DRAFT o PAUSED solo la ve el
- * agente dueño (para revisar sus fotos antes de publicar). A cualquier otro le responde 404.
+ * Imagen de la galería. Pública mientras la propiedad es visible; si está en DRAFT o PAUSED solo la ven el
+ * agente dueño (para revisar sus fotos antes de publicar) y el admin (para moderar). A cualquier otro, 404.
  */
 public class GetPropertyImageHandler {
 
@@ -25,7 +25,7 @@ public class GetPropertyImageHandler {
 
     public Optional<ImageContent> handle(GetPropertyImageQuery query) {
         return readModel.findImage(query.propertyId(), query.imageId())
-                .filter(image -> isPublic(image) || image.agentId().equals(query.viewerId()))
+                .filter(image -> isPublic(image) || (query.viewer() != null && query.viewer().canSee(image.agentId())))
                 .flatMap(image -> storage.load(image.storageKey())
                         .map(bytes -> new ImageContent(image.contentType(), bytes, isPublic(image))));
     }

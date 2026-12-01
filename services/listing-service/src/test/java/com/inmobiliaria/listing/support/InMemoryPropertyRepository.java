@@ -24,6 +24,11 @@ public class InMemoryPropertyRepository implements PropertyRepository {
     }
 
     @Override
+    public void delete(PropertyId id) {
+        store.remove(id);
+    }
+
+    @Override
     public List<PropertyId> findAllIds() {
         return List.copyOf(store.keySet());
     }

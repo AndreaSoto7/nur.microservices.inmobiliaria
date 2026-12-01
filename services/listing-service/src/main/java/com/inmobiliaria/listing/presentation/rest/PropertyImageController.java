@@ -7,6 +7,7 @@ import com.inmobiliaria.listing.application.command.RemovePropertyImageHandler;
 import com.inmobiliaria.listing.application.common.CommandMetadata;
 import com.inmobiliaria.listing.application.query.GetPropertyImageHandler;
 import com.inmobiliaria.listing.application.query.GetPropertyImageQuery;
+import com.inmobiliaria.listing.application.query.Viewer;
 import com.inmobiliaria.listing.application.query.ImageContent;
 import com.inmobiliaria.listing.domain.model.PropertyId;
 import com.inmobiliaria.listing.infrastructure.web.CorrelationIdFilter;
@@ -18,6 +19,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,6 +48,7 @@ public class PropertyImageController {
         this.moveImage = moveImage;
     }
 
+    @PreAuthorize("hasRole('AGENT')")
     @PatchMapping(PATH)
     public ResponseEntity<Void> move(@PathVariable UUID propertyId, @PathVariable UUID imageId,
             @Valid @RequestBody MoveImageRequest request, @AuthenticationPrincipal Jwt jwt) {
@@ -57,7 +60,8 @@ public class PropertyImageController {
     @GetMapping(PATH)
     public ResponseEntity<byte[]> get(@PathVariable UUID propertyId, @PathVariable UUID imageId,
             @AuthenticationPrincipal Jwt jwt) {
-        UUID viewer = jwt == null ? null : CurrentUser.id(jwt);
+        Viewer viewer = jwt == null ? null
+                : CurrentUser.isAdmin(jwt) ? Viewer.admin(CurrentUser.id(jwt)) : Viewer.agent(CurrentUser.id(jwt));
         ImageContent image = getImage.handleOrThrow(new GetPropertyImageQuery(propertyId, imageId, viewer));
         // Una foto que solo ve su dueño no se guarda en cachés compartidas: dejaría de ser privada.
         CacheControl cache = image.publiclyVisible()
@@ -70,6 +74,7 @@ public class PropertyImageController {
                 .body(image.bytes());
     }
 
+    @PreAuthorize("hasRole('AGENT')")
     @DeleteMapping(PATH)
     public ResponseEntity<Void> remove(@PathVariable UUID propertyId, @PathVariable UUID imageId,
             @AuthenticationPrincipal Jwt jwt) {

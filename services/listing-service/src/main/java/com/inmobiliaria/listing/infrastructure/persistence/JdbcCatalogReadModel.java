@@ -25,7 +25,7 @@ public class JdbcCatalogReadModel implements CatalogReadModel {
     private static final RowMapper<PropertySummaryView> ROW = (rs, n) -> {
         UUID id = rs.getObject("property_id", UUID.class);
         UUID cover = rs.getObject("cover_image_id", UUID.class);
-        return new PropertySummaryView(id, rs.getString("title"), rs.getString("property_type"),
+        return new PropertySummaryView(id, null, rs.getString("title"), rs.getString("property_type"),
                 rs.getString("operation_type"), rs.getString("status"), rs.getBigDecimal("price_amount"), "BOB",
                 rs.getString("zone"), rs.getBigDecimal("latitude"), rs.getBigDecimal("longitude"),
                 SqlSupport.integer(rs, "bedrooms"), SqlSupport.integer(rs, "bathrooms"),

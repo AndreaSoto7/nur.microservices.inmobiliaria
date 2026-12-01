@@ -226,6 +226,17 @@ public class Property {
         pendingEvents.add(new PropertyEvent.PropertyRented(id, now));
     }
 
+    /**
+     * Solo un borrador se puede eliminar: nunca se publicó, así que ningún otro servicio lo conoce. Una propiedad
+     * que ya se publicó se pausa; eliminarla dejaría a visit con una copia huérfana.
+     */
+    public void ensureDeletable() {
+        if (status != DRAFT) {
+            throw new DomainException("PROPERTY_NOT_DELETABLE",
+                    "Solo se puede eliminar un borrador. Una propiedad en estado " + status + " se pausa");
+        }
+    }
+
     // ─── Consultas sobre el aggregate ────────────────────────────────────────
 
     public boolean isOwnedBy(UUID userId) {

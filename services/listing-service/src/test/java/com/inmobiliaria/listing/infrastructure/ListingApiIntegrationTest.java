@@ -389,4 +389,94 @@ class ListingApiIntegrationTest {
                 .andExpect(jsonPath("$.data", hasSize(1)))
                 .andExpect(jsonPath("$.data[0].id").value(id.toString()));
     }
+
+    @Test
+    void admin_lists_every_agents_listings_and_can_filter_by_agent() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        UUID mine = createPublishedProperty(first, "Centro", "150000", List.of());
+        createPublishedProperty(second, "Urubó", "450000", List.of());
+        UUID admin = UUID.randomUUID();
+
+        mvc.perform(get("/api/v1/properties").param("scope", "all").param("agentId", first.toString())
+                        .with(user(admin, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].id").value(mine.toString()))
+                .andExpect(jsonPath("$.data[0].agentId").value(first.toString()));
+        mvc.perform(get("/api/v1/properties").param("scope", "all").with(user(admin, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.agentId == '" + second + "')]", hasSize(1)));
+        mvc.perform(get("/api/v1/properties").param("scope", "all").with(user(first, "AGENT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/properties").with(user(first, "AGENT")))
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].agentId").value(first.toString()));
+        mvc.perform(get("/api/v1/catalog/properties").param("zone", "Centro"))
+                .andExpect(jsonPath("$.data[0].agentId").doesNotExist());
+    }
+
+    @Test
+    void admin_moderates_another_agents_listing_but_not_its_sale() throws Exception {
+        UUID agent = UUID.randomUUID();
+        UUID id = createPublishedProperty(agent, "Las Palmas", "320000", List.of());
+        UUID admin = UUID.randomUUID();
+
+        mvc.perform(get("/api/v1/properties/{id}", id).with(user(admin, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agentId").value(agent.toString()));
+        mvc.perform(put("/api/v1/properties/{id}", id).with(user(admin, "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("title", "Título moderado", "description", "",
+                                "price", Map.of("amount", "300000", "currency", "BOB"),
+                                "location", Map.of("zone", "Las Palmas")))))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/properties/{id}/pause", id).with(user(admin, "ADMIN")))
+                .andExpect(status().isNoContent());
+        String detail = mvc.perform(get("/api/v1/properties/{id}", id).with(user(admin, "ADMIN")))
+                .andExpect(jsonPath("$.title").value("Título moderado"))
+                .andExpect(jsonPath("$.status").value("PAUSED"))
+                .andReturn().getResponse().getContentAsString();
+        String imageId = json.readTree(detail).get("images").get(0).get("id").asString();
+        mvc.perform(get("/api/v1/properties/{id}/images/{imageId}", id, imageId).with(user(admin, "ADMIN")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/properties/{id}/publish", id).with(user(admin, "ADMIN")))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/properties/{id}/mark-sold", id).with(user(admin, "ADMIN")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void a_draft_is_deleted_with_its_photos_but_a_published_listing_is_not() throws Exception {
+        UUID agent = UUID.randomUUID();
+        String created = mvc.perform(post("/api/v1/properties").with(user(agent, "AGENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("title", "Borrador a borrar", "description", "",
+                                "propertyType", "HOUSE", "operationType", "SALE",
+                                "price", Map.of("amount", "300000", "currency", "BOB"),
+                                "location", Map.of("zone", "Norte")))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID draft = UUID.fromString(json.readTree(created).get("id").asString());
+        String uploaded = mvc.perform(multipart("/api/v1/properties/{id}/images", draft)
+                        .file(new MockMultipartFile("files", "a.jpg", "image/jpeg", JPEG))
+                        .with(user(agent, "AGENT")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String imageId = json.readTree(uploaded).get("imageIds").get(0).asString();
+
+        mvc.perform(delete("/api/v1/properties/{id}", draft).with(user(UUID.randomUUID(), "CLIENT")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/properties/{id}", draft).with(user(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/properties/{id}", draft).with(user(agent, "AGENT")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/properties/{id}/images/{imageId}", draft, imageId).with(user(agent, "AGENT")))
+                .andExpect(status().isNotFound());
+
+        UUID published = createPublishedProperty(agent, "Equipetrol", "900000", List.of());
+        mvc.perform(delete("/api/v1/properties/{id}", published).with(user(agent, "AGENT")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROPERTY_NOT_DELETABLE"));
+    }
 }

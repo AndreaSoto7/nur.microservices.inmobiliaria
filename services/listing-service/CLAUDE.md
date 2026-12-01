@@ -47,7 +47,7 @@ Máquina de estados (toda otra transición lanza un error de dominio → 409):
 | `createListingCommand` | `CreatePropertyCommand` | Tipo y operación válidos, precio > 0 y zona obligatorios; nace en `DRAFT` | `PropertyCreated` (interno) |
 | `registerPropertiesCommand` | `UpdatePropertyCharacteristicsCommand` | Dormitorios y baños ≥ 0, superficie > 0, extras válidos | interno; `PropertyUpdated` si está publicada o reservada |
 | `publishListingCommand` | `PublishPropertyCommand` | Desde `DRAFT` o `PAUSED`; al menos 1 foto; datos completos | `PropertyPublished` |
-| `editListingCommand` | `EditPropertyCommand` | Solo el agente dueño; no si está vendida o alquilada | `PropertyUpdated` si está publicada o reservada |
+| `editListingCommand` | `EditPropertyCommand` | El agente dueño o un `ADMIN`; no si está vendida o alquilada | `PropertyUpdated` si está publicada o reservada |
 | `pauseListingCommand` | `PausePropertyCommand` | Solo si está `PUBLISHED` y sin visitas confirmadas que no terminaron (`PROPERTY_HAS_SCHEDULED_VISITS`, ADR 0008) | `PropertyPaused` |
 | `reserveListingCommand` | `ReservePropertyCommand` | Solo si está `PUBLISHED` | `PropertyReserved` |
 | `cancelListingCommand` | `ReleaseReservationCommand` | Solo si está `RESERVED`; vuelve a `PUBLISHED` | `PropertyPublished` |
@@ -56,9 +56,20 @@ Máquina de estados (toda otra transición lanza un error de dominio → 409):
 | `updateGalleryCommand` | `AddPropertyImagesCommand` | Solo el dueño; JPG/PNG; máx. 5; no si está vendida o alquilada | `PropertyImagesAdded` (interno); `PropertyUpdated` si está publicada o reservada |
 | `updateGalleryCommand` | `RemovePropertyImageCommand` | Solo el dueño; no si está vendida o alquilada; una publicada o reservada no se queda sin fotos (`PROPERTY_LAST_IMAGE`); las demás suben de posición | `PropertyImageRemoved` (interno); `PropertyUpdated` si está publicada o reservada |
 | — | `AddFavoriteCommand` / `RemoveFavoriteCommand` | Solo propiedades `PUBLISHED`; sin repetir | — |
-| — | `ListAgentPropertiesQuery`, `GetPropertyByIdQuery` | El agente ve las suyas en todos los estados | — |
+| — | `ListAgentPropertiesQuery`, `GetPropertyByIdQuery` | El agente ve las suyas en todos los estados; el `ADMIN`, cualquiera (`Viewer`) | — |
+| — | `ListAllPropertiesQuery` | Solo `ADMIN` (`GET /properties?scope=all`): las de todos los agentes, filtro por `agentId` y estado | — |
+| — | `DeleteDraftPropertyCommand` | El agente dueño o un `ADMIN`; solo en `DRAFT` (`PROPERTY_NOT_DELETABLE`); borra las fotos al confirmar | ninguno (un borrador nunca salió del servicio) |
 | — | `SearchCatalogQuery`, `GetCatalogPropertyQuery` | Público; solo `PUBLISHED` y `RESERVED` | — |
 | — | `ListMyFavoritesQuery` | Muestra el estado actual de cada propiedad | — |
+
+## Moderación del admin
+
+El `ADMIN` gestiona las publicaciones de los agentes (contrato 0.5.0):
+
+- **Puede:** listar las de todos (`GET /api/v1/properties?scope=all`, con `agentId` y `status`; cada fila trae `agentId`), ver cualquier detalle y sus fotos aunque esté en `DRAFT` o `PAUSED`, editar título, descripción, precio y ubicación, pausar, volver a publicar y eliminar borradores.
+- **No puede:** crear propiedades, cambiar características o fotos, reservar, liberar, vender ni alquilar. Eso es del agente (`@PreAuthorize(AGENT_ONLY)` en el controlador).
+- **Cómo:** en esos endpoints el controlador arma `CommandMetadata.admin(...)` si el token tiene `ADMIN`. `PropertyCommandSupport.loadForChange` deja pasar a `ADMIN` y `SYSTEM` sin ser dueños, pero las reglas de estado del aggregate valen igual (no se edita una vendida; no se pausa con visitas confirmadas, ADR 0008).
+- **Eliminar** solo un borrador: nunca se publicó, así que visit no tiene copia y no hace falta un evento. Una propiedad que ya se publicó se pausa.
 
 ## Eventos
 
@@ -95,10 +106,11 @@ domain/
 application/
   command/        un Command + Handler por caso de uso; PropertyCommandSupport (cargar, verificar dueño, guardar,
                   proyectar y publicar en una transacción); ImageTypeDetector (MIME real por magic bytes)
-  query/          SearchCatalogQuery, ListAgentPropertiesQuery, ...; CatalogReadModel y PropertyReadModel (puertos)
+  query/          SearchCatalogQuery, ListAgentPropertiesQuery, ListAllPropertiesQuery, ...; Viewer (dueño o admin);
+                  CatalogReadModel y PropertyReadModel (puertos)
   policy/         ReserveOnLeadWonPolicy y LeadClosed (evento ya traducido) (reacciona a LeadClosed)
   port/           EventPublisher, CatalogProjection, ImageStorage, ProcessedEventStore, Clock
-  common/         CommandMetadata (actor, usuario, correlationId, causationId), PageRequest, PageResult, ImageUrls,
+  common/         CommandMetadata (actor AGENT, ADMIN, CLIENT o SYSTEM; usuario, correlationId, causationId), PageRequest, PageResult, ImageUrls,
                   SearchText (texto comparable para buscar: sin tildes ni mayúsculas)
   exception/      PropertyNotFoundException (404), NotPropertyOwnerException (403), FavoriteNotFoundException (404),
                   PropertyImageNotFoundException (404)
@@ -125,7 +137,7 @@ presentation/
 - **Errores:** `ProblemDetail` de Spring 6+ con `code` y `correlationId`.
 - **Seguridad:** `spring-boot-starter-oauth2-resource-server` con `jwk-set-uri` hacia identity; roles del claim `roles`. Configurar el decoder para aceptar `typ=at+jwt` y rechazar `rt+jwt`.
 - **Kafka:** `spring-kafka`. El `OutboxRelay` publica con `KafkaTemplate` y clave `aggregateId`.
-- **Imágenes:** `POST /api/v1/properties/{id}/images` (multipart, campo `files`) → puerto `ImageStorage` (Adapter). `GET /api/v1/properties/{id}/images/{imageId}` es público y responde 404 si la propiedad está en `DRAFT` o `PAUSED`, salvo para el agente dueño con su token (así revisa las fotos antes de publicar; esa respuesta va con `Cache-Control: private, no-store`). `DELETE` en la misma ruta quita la foto (solo el dueño) y borra el archivo recién cuando la transacción confirma. `PATCH` con `{position}` la mueve dentro de la galería (0 es la portada; solo el dueño; evento de dominio `PropertyImagesReordered`, que sale como `PropertyUpdated`). El MIME real se detecta por magic bytes (JPG o PNG) y el límite es 5 MB por imagen (rule `seguridad`). Los archivos van a `IMAGE_STORAGE_DIR` (en Docker, el volumen `listing-images`, compartido entre réplicas) con nombre `{propertyId}/{imageId}.{jpg|png}`.
+- **Imágenes:** `POST /api/v1/properties/{id}/images` (multipart, campo `files`) → puerto `ImageStorage` (Adapter). `GET /api/v1/properties/{id}/images/{imageId}` es público y responde 404 si la propiedad está en `DRAFT` o `PAUSED`, salvo para el agente dueño o un `ADMIN` con su token (así se revisan las fotos antes de publicar o al moderar; esa respuesta va con `Cache-Control: private, no-store`). `DELETE` en la misma ruta quita la foto (solo el dueño) y borra el archivo recién cuando la transacción confirma. `PATCH` con `{position}` la mueve dentro de la galería (0 es la portada; solo el dueño; evento de dominio `PropertyImagesReordered`, que sale como `PropertyUpdated`). El MIME real se detecta por magic bytes (JPG o PNG) y el límite es 5 MB por imagen (rule `seguridad`). Los archivos van a `IMAGE_STORAGE_DIR` (en Docker, el volumen `listing-images`, compartido entre réplicas) con nombre `{propertyId}/{imageId}.{jpg|png}`.
 - **Consumidor:** 3 intentos con backoff exponencial y luego `visit.lead.events.dlq`. Un mensaje ilegible va directo a la DLQ. `OUTBOX_RELAY_ENABLED` y `KAFKA_CONSUMER_ENABLED` permiten correr sin Kafka en local.
 - **OpenAPI:** `springdoc-openapi` en `/docs` (JSON en `/v3/api-docs`), igual a `contracts/openapi/listing-service.yaml`.
 

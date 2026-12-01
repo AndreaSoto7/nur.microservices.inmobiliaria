@@ -12,6 +12,7 @@ import com.inmobiliaria.listing.application.command.PublishPropertyHandler;
 import com.inmobiliaria.listing.application.command.RebuildCatalogHandler;
 import com.inmobiliaria.listing.application.command.MovePropertyImageHandler;
 import com.inmobiliaria.listing.application.command.RemovePropertyImageHandler;
+import com.inmobiliaria.listing.application.command.DeleteDraftPropertyHandler;
 import com.inmobiliaria.listing.application.command.ReleaseReservationHandler;
 import com.inmobiliaria.listing.application.command.RemoveFavoriteHandler;
 import com.inmobiliaria.listing.application.command.ReservePropertyHandler;
@@ -29,6 +30,7 @@ import com.inmobiliaria.listing.application.query.GetCatalogPropertyHandler;
 import com.inmobiliaria.listing.application.query.GetPropertyByIdHandler;
 import com.inmobiliaria.listing.application.query.GetPropertyImageHandler;
 import com.inmobiliaria.listing.application.query.ListAgentPropertiesHandler;
+import com.inmobiliaria.listing.application.query.ListAllPropertiesHandler;
 import com.inmobiliaria.listing.application.query.ListMyFavoritesHandler;
 import com.inmobiliaria.listing.application.query.PropertyReadModel;
 import com.inmobiliaria.listing.application.query.SearchCatalogHandler;
@@ -106,6 +108,11 @@ public class ApplicationConfig {
     }
 
     @Bean
+    DeleteDraftPropertyHandler deleteDraftPropertyHandler(PropertyCommandSupport support, ImageStorage storage) {
+        return new DeleteDraftPropertyHandler(support, storage);
+    }
+
+    @Bean
     MovePropertyImageHandler movePropertyImageHandler(PropertyCommandSupport support) {
         return new MovePropertyImageHandler(support);
     }
@@ -134,6 +141,11 @@ public class ApplicationConfig {
     @Bean
     ListAgentPropertiesHandler listAgentPropertiesHandler(PropertyReadModel readModel) {
         return new ListAgentPropertiesHandler(readModel);
+    }
+
+    @Bean
+    ListAllPropertiesHandler listAllPropertiesHandler(PropertyReadModel readModel) {
+        return new ListAllPropertiesHandler(readModel);
     }
 
     @Bean
