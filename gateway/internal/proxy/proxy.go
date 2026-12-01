@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AndreaSoto7/nur.microservices.inmobiliaria/gateway/internal/config"
 	"github.com/AndreaSoto7/nur.microservices.inmobiliaria/gateway/internal/discovery"
 	"github.com/AndreaSoto7/nur.microservices.inmobiliaria/gateway/internal/middleware"
 	"github.com/AndreaSoto7/nur.microservices.inmobiliaria/gateway/internal/problem"
@@ -105,9 +106,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	middleware.SetUpstream(r.Context(), instance.Address)
 
-	// Un Upgrade: h2c abriría un túnel hacia el servicio, y lo que viaje por él ya no pasa por aquí. Se
-	// borra antes de ReverseProxy, que además responde con un error propio si el valor es inválido.
-	r.Header.Del("Upgrade")
+	if config.IsWebSocketRoute(r.Method, r.URL.Path) && isWebSocketUpgrade(r) {
+		// El WebSocket de avisos dura más que los timeouts del servidor, pensados para una request: se
+		// quitan solo en esta conexión (ADR 0009).
+		controller := http.NewResponseController(w)
+		_ = controller.SetReadDeadline(time.Time{})
+		_ = controller.SetWriteDeadline(time.Time{})
+	} else {
+		// Cualquier otro Upgrade (h2c, por ejemplo) abriría un túnel hacia el servicio, y lo que viaje por
+		// él ya no pasa por aquí. Se borra antes de ReverseProxy, que además responde con un error propio si
+		// el valor es inválido.
+		r.Header.Del("Upgrade")
+	}
 
 	state := &requestState{instance: instance}
 	r = r.WithContext(context.WithValue(r.Context(), stateKey{}, state))
@@ -195,6 +205,12 @@ func (h *Handler) reportUpstreamFailure(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	problem.Write(w, r, problem.UpstreamError)
+}
+
+// isWebSocketUpgrade exige exactamente "Upgrade: websocket": cualquier otro protocolo sigue sin pasar.
+func isWebSocketUpgrade(r *http.Request) bool {
+	values := r.Header.Values("Upgrade")
+	return len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "websocket")
 }
 
 func isNetworkFailure(err error) bool {
