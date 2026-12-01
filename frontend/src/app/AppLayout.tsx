@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../core/auth/AuthContext'
+import { NotificationStream } from '../features/notifications/containers/NotificationStream'
 import { NotificationToaster } from '../features/notifications/containers/NotificationToaster'
 import { NotificationsNavLink } from '../features/notifications/containers/NotificationsNavLink'
 import { HouseIcon } from '../shared/ui/icons'
@@ -64,7 +65,12 @@ export function AppLayout() {
         loading={status === 'loading'}
         onLogout={handleLogout}
       />
-      {status === 'authenticated' && user && <NotificationToaster userId={user.id} />}
+      {status === 'authenticated' && user && (
+        <>
+          <NotificationStream />
+          <NotificationToaster userId={user.id} />
+        </>
+      )}
       <main className="app-main">
         <Outlet />
       </main>

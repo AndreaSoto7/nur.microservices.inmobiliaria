@@ -15,6 +15,8 @@ COPY nginx/ /etc/nginx/templates/
 COPY --from=builder /build/dist /usr/share/nginx/html
 # Origen del gateway para la CSP (connect-src e img-src). Debe coincidir con VITE_API_BASE_URL.
 ENV API_ORIGIN=http://localhost:8080
+# El mismo gateway con ws:// (o wss://), para el WebSocket de avisos (connect-src, ADR 0009).
+ENV API_WS_ORIGIN=ws://localhost:8080
 # Mosaicos del mapa (img-src). Si se cambia VITE_MAP_TILE_URL, este origen tiene que coincidir.
 ENV MAP_TILE_ORIGIN=https://tile.openstreetmap.org
 EXPOSE 8080
