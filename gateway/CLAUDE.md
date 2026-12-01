@@ -56,7 +56,7 @@ Módulo: `github.com/AndreaSoto7/nur.microservices.inmobiliaria/gateway`.
 | `/api/v1/catalog/**` | `listing-service` | Pública (`GET`) |
 | `/api/v1/inquiries/**`, `/api/v1/visits/**`, `/api/v1/leads/**` | `visit-service` | JWT |
 | `/api/v1/audit/**` | `audit-service` (opcional) | JWT (`ADMIN` lo valida el servicio) |
-| `/api/v1/notifications/**` | `notification-service` | JWT |
+| `/api/v1/notifications/**` | `notification-service` | JWT. `GET /api/v1/notifications/stream` es un WebSocket (ADR 0009) |
 
 - El destino es un **nombre de servicio de Consul**, nunca una dirección fija. El path se reenvía **sin reescribirlo**.
 - **Rutas públicas** (sin JWT). Las de auth se comparan **de forma exacta**, por método y path. Los paths con segmentos `..` o vacíos (`//`) se rechazan con 400, evaluando por segmentos sobre `r.URL.Path` ya decodificado (así `%2e%2e` tampoco pasa).
@@ -80,7 +80,7 @@ Cada middleware es `func(http.Handler) http.Handler` y puede cortar la cadena. E
 7. **Rate limit:** token bucket por IP y ruta en login y registro (`golang.org/x/time/rate`).
    - IP desde `r.RemoteAddr` con `net.SplitHostPort` (sin puerto), nunca de un `X-Forwarded-For` del cliente.
    - Las entradas viejas expiran. Comprobado en Docker: los clientes de la misma máquina y los de otra red de Docker pasan por `docker-proxy`, llegan como el gateway de la red (`172.x.0.1`) y comparten el límite. Los contenedores de la misma red llegan con su IP. Otra máquina en la misma red, con Docker en Linux, llega con su IP real y tiene su propio límite. Sin verificar en Docker Desktop. Si hace falta, el límite se sube con `RATE_LIMIT_AUTH_PER_MINUTE`. No loguear la IP de forma permanente.
-8. **Auth** en rutas protegidas: `jwt.WithValidMethods(["RS256"])`, `WithExpirationRequired()`, `WithIssuer`, `WithAudience`; exige `typ=at+jwt` (un refresh token con `typ=rt+jwt` nunca pasa). Si es válido, **reenvía `Authorization` intacto**.
+8. **Auth** en rutas protegidas: `jwt.WithValidMethods(["RS256"])`, `WithExpirationRequired()`, `WithIssuer`, `WithAudience`; exige `typ=at+jwt` (un refresh token con `typ=rt+jwt` nunca pasa). Si es válido, **reenvía `Authorization` intacto**. Solo en `GET /api/v1/notifications/stream` el token también puede llegar como subprotocolo `bearer.<jwt>` en `Sec-WebSocket-Protocol` (el navegador no puede mandar `Authorization` al abrir un WebSocket); las dos formas juntas, o dos tokens, dan 401, y el header llega intacto al servicio.
 9. **Proxy.**
 
 ## Proxy (patrón Proxy)
@@ -95,6 +95,7 @@ Cada middleware es `func(http.Handler) http.Handler` y puede cortar la cadena. E
   - Error de red (dial, reset, timeout) → marca la réplica y responde 502 o 504. Cualquier otro error responde 502 sin marcar: marcar de más deja a un cliente sacar réplicas sanas.
   - `detail` fijo; `err.Error()` solo al log. Los 5xx de negocio del servicio se devuelven tal cual.
 - **Al reenviar:** se borra `Upgrade` antes de `ReverseProxy` (un túnel `h2c` esquivaría al gateway, y un valor inválido daría un error que parece de transporte) y se quita `X-Forwarded-Host` (es el Host del cliente, y ningún servicio lo usa).
+- **Única excepción, el WebSocket de avisos (ADR 0009):** en `GET /api/v1/notifications/stream` con exactamente `Upgrade: websocket`, el `Upgrade` pasa y se quitan el `ReadTimeout` y el `WriteTimeout` del servidor solo en esa conexión (`http.ResponseController`), porque dura mientras la pestaña esté abierta. Cualquier otro `Upgrade`, o un `websocket` en otra ruta, se sigue borrando. En el log, esa conexión sale con status 200: el 101 lo escribe `ReverseProxy` sobre la conexión tomada.
 - **En la respuesta:** se quitan `X-Correlation-Id` y `Access-Control-*` (son del gateway y quedarían duplicados), `Server` y `X-Powered-By`. Un `Location` absoluto hacia la réplica se vuelve relativo.
 - **Sin reintentos** de `POST`, `PUT`, `PATCH` ni `DELETE` en otra réplica. Si se agregan, solo para `GET` y `HEAD`.
 
@@ -132,6 +133,7 @@ Variables, valores por defecto y validación: [`README.md`](README.md#variables)
 - Auth con un par RSA generado en el test y un JWKS falso: sin token, vencido, sin `exp`, `alg=none`, HS256 con la clave pública, `iss`/`aud` incorrectos, `typ=rt+jwt` y `kid` desconocido → 401; válido → `Authorization` intacto.
 - Cliente que cancela, body grande o chunked malformado no marcan la réplica; muchos `kid` al azar → una sola recarga del JWKS.
 - `..`, `%2e%2e` y `//` → 400; un `X-User-Id` del cliente no llega al servicio; preflight CORS; la request N+1 al login → 429.
+- WebSocket de avisos: llega al servicio con 101 y sigue vivo pasados los timeouts del servidor; `h2c` en esa ruta y `websocket` en otra no pasan; el token del subprotocolo solo vale en esa ruta.
 
 ## Comandos
 

@@ -23,6 +23,8 @@ const (
 	catalogPrefix    = "/api/v1/catalog"
 	propertiesPrefix = "/api/v1/properties"
 	jwksPath         = authPrefix + "/.well-known/jwks.json"
+	// notificationStreamPath es el único WebSocket de la API (ADR 0009).
+	notificationStreamPath = "/api/v1/notifications/stream"
 
 	// imagePathSegments cuenta el vacío inicial de /api/v1/properties/{id}/images/{imageId}.
 	imagePathSegments = 7
@@ -97,6 +99,12 @@ func hasForbiddenCharacter(path string) bool {
 	return strings.ContainsFunc(path, func(char rune) bool {
 		return char == ';' || char == '\\' || char == '%' || char < ' ' || char == 0x7f
 	})
+}
+
+// IsWebSocketRoute indica si la request va al WebSocket de avisos: la única ruta donde el gateway deja pasar
+// un Upgrade (ADR 0009). En las demás lo borra, para que nadie abra un túnel hacia un servicio.
+func IsWebSocketRoute(method, path string) bool {
+	return method == http.MethodGet && path == notificationStreamPath
 }
 
 // IsAuthPath indica si el path es de autenticación: bodies chicos y lectura con deadline.
