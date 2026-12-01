@@ -168,7 +168,7 @@ frontend/src/
 
 - Rutas `/agent/inquiries` y `/agent/leads`. El mensaje de una consulta se pide recién al abrirla.
 - Cerrar una oportunidad como ganada dispara `LeadClosed`, y listing reserva la propiedad al recibirlo. La pantalla dice que queda reservada "en unos instantes" y no asume el cambio.
-- El agente responde cada consulta una vez; el interesado la ve en "Mis consultas". "Ver notas" muestra el seguimiento de una oportunidad. Cada oportunidad muestra a quién contactar (`client` de visit: lo último que el interesado le dio a ese agente).
+- El agente responde cada consulta una vez; el interesado la ve en "Mis consultas". "Ver notas" muestra el seguimiento de una oportunidad, de la más antigua a la más nueva y de a 10 (con su propia paginación, "Páginas de notas"; la página vive en el panel porque puede haber varias oportunidades abiertas). Cada oportunidad muestra a quién contactar (`client` de visit: lo último que el interesado le dio a ese agente).
 
 ## Favoritos
 
@@ -263,3 +263,9 @@ npm run build
 - **Agente revisor:** ninguno por defecto: `/revisar` tiene el checklist de frontend. `revisor-seguridad` si se toca el manejo de tokens.
 - **Librerías:** React Router 7 y TanStack Query 5, decididas en el ADR 0004. Mapas con Leaflet 1.9 y react-leaflet 5.
 - **Skills de diseño:** `frontend-ui-engineering` (encadena `emil-design-eng`, `impeccable` y `design-taste-frontend`) y revisar en Chrome a 1440 y 390 px.
+
+## Paginación
+
+Toda lista que el usuario recorre se pagina con `shared/ui/Pagination` y pide una página al servicio (todas las colecciones del contrato admiten `page` y `size`): catálogo, favoritos, avisos, mis visitas, mis consultas, las propiedades, solicitudes, consultas, oportunidades y notas del agente, y los usuarios y publicaciones del admin. Si hay más de una en la pantalla, cada una lleva su `label`.
+
+Solo piden una página grande y no paginan las consultas internas que no se recorren: la agenda del agente (100 visitas programadas, para detectar choques de horario; muestra 4 y lleva a la lista paginada), saber si una propiedad es favorita (100) y los nombres de los agentes en el admin (100).

@@ -274,4 +274,40 @@ describe('AgentLeadsPage', () => {
     expect(items[0]).toHaveTextContent('Llamé al cliente.')
     expect(items[1]).toHaveTextContent('Quiere ver el patio.')
   })
+  it('pages the follow-up notes ten at a time', async () => {
+    const note = (n: number) => ({
+      id: `n${n}`,
+      leadId: LEAD_ID,
+      note: `Nota ${n}`,
+      createdAt: `2026-10-${String(n).padStart(2, '0')}T15:00:00Z`,
+    })
+    const fetchMock = routeFetch({
+      ...base(),
+      [LIST]: () => listOf([lead()]),
+      [`GET ${FOLLOW_UP}`]: (_init, url) => {
+        const page = Number(url?.searchParams.get('page') ?? 1)
+        const start = (page - 1) * 10
+        const data = Array.from({ length: page === 1 ? 10 : 2 }, (_, i) => note(start + i + 1))
+        return jsonResponse(200, {
+          data,
+          page: { number: page, size: 10, totalElements: 12, totalPages: 2 },
+        })
+      },
+    })
+    const user = userEvent.setup()
+    renderApp('/agent/leads')
+
+    await user.click(await screen.findByRole('button', { name: /^Ver notas/ }))
+    const pages = await screen.findByRole('navigation', { name: 'Páginas de notas' })
+    expect(within(pages).getByText('Página 1 de 2')).toBeInTheDocument()
+
+    await user.click(within(pages).getByRole('button', { name: 'Siguiente' }))
+
+    expect(await screen.findByText('Nota 12')).toBeInTheDocument()
+    const requested = fetchMock.mock.calls
+      .map(([url]) => new URL(String(url)))
+      .filter((url) => url.pathname === FOLLOW_UP)
+      .map((url) => url.searchParams.get('page'))
+    expect(requested).toEqual(['1', '2'])
+  })
 })
