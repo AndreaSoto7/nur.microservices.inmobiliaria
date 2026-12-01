@@ -2,28 +2,51 @@
 :root {
   color-scheme: light;
 
-  /* Color: neutros (tinta índigo, fondo calmo) */
-  --color-bg: #f5f6f2;
+  /* Color: neutros (grises del template "Rent & Buy" de Figma, texto casi negro) */
+  --color-bg: #f7f7f8;
   --color-surface: #fff;
-  --color-text: #1c1b3a;
-  --color-muted: #55546f;
-  --color-border: #e2e2ea;
-  --color-field-border: #8a89a3;
-  --color-skeleton: #e8e8ee;
+  --color-text: #1c1c1e;
+  --color-text-2: #3a3a3c;
+  --color-muted: #636366;
+  --color-border: #e5e5ea;
+  --color-field-border: #8e8e93;
+  --color-skeleton: #ededf0;
 
-  /* Color: marca. Índigo para la cabecera, amarillo de señalización para la acción y lo activo. */
-  --color-brand: #1c1b3a;
-  --color-brand-hover: #2c2b57;
-  --color-brand-tint: #ececf4;
+  /* Color: marca. Rojo del template para la acción, lo activo y el precio (blanco sobre él pasa AA). */
+  --color-brand: #cc0001;
+  --color-brand-hover: #b80001;
+  --color-brand-active: #a30001;
+  --color-brand-tint: #fae6e6;
+  --color-brand-soft: #efb0b0;
+  --color-brand-soft-hover: #f7d9d9;
   --color-on-brand: #fff;
-  --color-on-brand-muted: #c9c8e6;
-  --color-on-brand-line: #3c3b66;
-  --color-accent: #f2b705;
-  --color-accent-hover: #ffc72c;
-  --color-on-accent: #1c1b3a;
-  --color-link: #1c1b3a;
+  --color-on-brand-muted: #fff;
+  --color-on-brand-line: #efb0b0;
+  --color-accent: #cc0001;
+  --color-accent-hover: #b80001;
+  --color-on-accent: #fff;
+  --color-link: #b80001;
   /* Solo el nombre de la zona: sobre el fondo y el blanco pasa AA. */
-  --color-zone: #b4235c;
+  --color-zone: #b80001;
+  /* Etiqueta violeta de la operación ("Casa en venta"), como "For sale" en el template. */
+  --color-tag: #4b32c3;
+  --color-tag-bg: #eeebfb;
+
+  /* Paneles de agente y admin (TailAdmin) */
+  --color-nav-text: #3a3a3c;
+  --color-hover: #f2f2f4;
+  --color-badge-neutral: #3a3a3c;
+  --color-badge-neutral-bg: #f2f2f4;
+  --color-badge-success: #027a48;
+  --color-badge-success-bg: #ecfdf3;
+  --color-badge-warning: #b54708;
+  --color-badge-warning-bg: #fffaeb;
+
+  /* Pie de página oscuro */
+  --color-footer: #1c1c1e;
+  --color-on-footer: #f1faee;
+  --color-on-footer-muted: #a1a1a6;
+  --color-footer-line: #3a3a3c;
 
   /* Color: estados */
   --color-warning: #8a5a00;
@@ -54,10 +77,11 @@
   /* Forma */
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-raised: 0 6px 20px rgb(28 27 58 / 12%);
-  --shadow-pin: 0 2px 6px rgb(28 27 58 / 22%);
+  --shadow-raised: 0 4px 26px rgb(66 71 76 / 10%);
+  --shadow-soft: 0 4px 18px rgb(0 0 0 / 8%);
+  --shadow-pin: 0 2px 6px rgb(16 24 40 / 22%);
   --header-height: 4.25rem;
   --control-height: 2.75rem;
   --textarea-height: 8rem;
@@ -66,7 +90,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   font-family:
-    Barlow,
+    Poppins,
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -375,32 +399,6 @@ a {
 }
 
 /* Menú del panel de agente */
-
-.subnav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-5);
-  padding: var(--space-1) max(var(--space-4), calc((100% - 1120px) / 2 + var(--space-4)));
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.subnav a {
-  display: inline-block;
-  padding-block: var(--space-2);
-  font-weight: 600;
-  color: var(--color-muted);
-  text-decoration: none;
-}
-
-.subnav a:hover {
-  color: var(--color-text);
-}
-
-.subnav a[aria-current='page'] {
-  color: var(--color-brand);
-  box-shadow: inset 0 -2px 0 var(--color-brand);
-}
 
 /* Botones */
 

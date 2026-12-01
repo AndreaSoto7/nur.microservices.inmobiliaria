@@ -7,7 +7,7 @@ import {
   OPERATION_LABELS,
   PROPERTY_TYPE_LABELS,
 } from '../../../shared/format/property'
-import { HouseIcon, PinIcon } from '../../../shared/ui/icons'
+import { AreaIcon, BathIcon, BedIcon, HouseIcon, PinIcon } from '../../../shared/ui/icons'
 import { rowId } from '../catalogView'
 
 interface PropertyRowProps {
@@ -19,7 +19,10 @@ interface PropertyRowProps {
   onActivate: (propertyId: string | null) => void
 }
 
-/** Dumb: una propiedad del catálogo en una fila (foto, zona, título, datos y precio). */
+/**
+ * Dumb: una propiedad del catálogo como tarjeta del template "Rent & Buy": foto con las etiquetas encima,
+ * título, zona, precio en rojo y una fila con dormitorios, baños y superficie.
+ */
 export const PropertyRow = memo(function PropertyRow({
   property,
   href,
@@ -54,32 +57,62 @@ export const PropertyRow = memo(function PropertyRow({
               Sin foto
             </div>
           )}
-          {property.status === 'RESERVED' && <span className="badge">Reservada</span>}
+          <span className="property-row__tags">
+            {property.status === 'RESERVED' && <span className="badge">Reservada</span>}
+            <span className="property-row__tag">
+              {PROPERTY_TYPE_LABELS[property.propertyType]} en{' '}
+              {OPERATION_LABELS[property.operationType].toLowerCase()}
+            </span>
+          </span>
         </div>
         <div className="property-row__body">
+          <h2 className="property-row__title">{property.title}</h2>
           <p className="property-row__zone">
             <PinIcon className="property-row__zone-icon" />
             {property.zone}
           </p>
-          <h2 className="property-row__title">{property.title}</h2>
-          <p className="property-row__meta">
-            {PROPERTY_TYPE_LABELS[property.propertyType]} en{' '}
-            {OPERATION_LABELS[property.operationType].toLowerCase()}
+          <p className="property-row__price">
+            {formatPrice(property.price, property.operationType)}
           </p>
-          {specs.length > 0 && <p className="property-row__specs">{specs.join(' · ')}</p>}
+          {specs.length > 0 && (
+            <ul className="property-row__specs" aria-label="Características">
+              {specs.map(({ key, text, Icon }) => (
+                <li key={key}>
+                  <Icon className="property-row__spec-icon" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <p className="property-row__price">{formatPrice(property.price, property.operationType)}</p>
       </Link>
     </article>
   )
 })
 
-function specsOf(property: PropertySummary): string[] {
-  return [
-    property.bedrooms != null && plural(property.bedrooms, 'dormitorio', 'dormitorios'),
-    property.bathrooms != null && plural(property.bathrooms, 'baño', 'baños'),
-    property.areaM2 != null && `${property.areaM2} m²`,
-  ].filter((spec): spec is string => Boolean(spec))
+interface Spec {
+  key: string
+  text: string
+  Icon: typeof BedIcon
+}
+
+function specsOf(property: PropertySummary): Spec[] {
+  const specs: Spec[] = []
+  if (property.bedrooms != null)
+    specs.push({
+      key: 'bedrooms',
+      text: plural(property.bedrooms, 'dormitorio', 'dormitorios'),
+      Icon: BedIcon,
+    })
+  if (property.bathrooms != null)
+    specs.push({
+      key: 'bathrooms',
+      text: plural(property.bathrooms, 'baño', 'baños'),
+      Icon: BathIcon,
+    })
+  if (property.areaM2 != null)
+    specs.push({ key: 'area', text: `${property.areaM2} m²`, Icon: AreaIcon })
+  return specs
 }
 
 function plural(count: number, singular: string, pluralForm: string): string {

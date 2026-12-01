@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from '../core/auth/RequireAuth'
+import { AdminLayout } from '../features/admin/AdminLayout'
 import { AdminUsersPage } from '../features/admin/containers/AdminUsersPage'
 import { AgentInquiriesPage } from '../features/agent/inquiries/containers/AgentInquiriesPage'
 import { AgentLeadsPage } from '../features/agent/lead-follow-up/containers/AgentLeadsPage'
@@ -60,13 +61,16 @@ export function App() {
           }
         />
         <Route
-          path="admin/users"
+          path="admin"
           element={
             <RequireAuth roles={['ADMIN']}>
-              <AdminUsersPage />
+              <AdminLayout />
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<Navigate to="users" replace />} />
+          <Route path="users" element={<AdminUsersPage />} />
+        </Route>
         <Route
           path="agent"
           element={

@@ -133,7 +133,12 @@ describe('public catalog', () => {
     fireEvent.error(await screen.findByRole('img', { name: 'Casa con jardín en Equipetrol' }))
 
     expect(screen.getByText('Sin foto')).toBeInTheDocument()
-    expect(screen.getByText('1 dormitorio · 1 baño · 240.5 m²')).toBeInTheDocument()
+    const specs = screen.getByRole('list', { name: 'Características' })
+    expect(
+      within(specs)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['1 dormitorio', '1 baño', '240.5 m²'])
   })
 
   it('shows an empty state when there are no results', async () => {

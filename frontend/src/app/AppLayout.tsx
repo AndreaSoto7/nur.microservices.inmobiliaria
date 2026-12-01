@@ -4,6 +4,7 @@ import { useAuth } from '../core/auth/AuthContext'
 import { NotificationToaster } from '../features/notifications/containers/NotificationToaster'
 import { NotificationsNavLink } from '../features/notifications/containers/NotificationsNavLink'
 import { HouseIcon } from '../shared/ui/icons'
+import { AppFooter } from './components/AppFooter'
 import { AppHeader } from './components/AppHeader'
 
 /** Smart: arma la cabecera según la sesión y maneja el cierre de sesión. */
@@ -67,6 +68,32 @@ export function AppLayout() {
       <main className="app-main">
         <Outlet />
       </main>
+      <AppFooter
+        brand={
+          <Link to="/" className="brand brand--footer">
+            <HouseIcon className="brand__icon" />
+            Plataforma Inmobiliaria
+          </Link>
+        }
+        links={
+          <>
+            <Link to="/">Ver catálogo</Link>
+            <Link to="/?operation=RENT">Casas en alquiler</Link>
+            <Link to="/?operation=SALE">Casas en venta</Link>
+          </>
+        }
+        searchAction={
+          <Link to="/" className="button button--primary">
+            Buscar propiedades
+          </Link>
+        }
+        publishAction={
+          <Link to="/register" className="button button--primary">
+            Publicar mi propiedad
+          </Link>
+        }
+        year={new Date().getFullYear()}
+      />
     </>
   )
 }

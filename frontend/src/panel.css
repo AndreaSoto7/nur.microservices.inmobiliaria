@@ -1,0 +1,236 @@
+/*
+ * Paneles de agente y de administración con el estilo de TailAdmin (MIT, © 2023 TailAdmin):
+ * menú lateral blanco, ítem activo en azul claro, tarjetas con borde fino y esquinas grandes.
+ * Solo presentación: los componentes y la lógica son los del proyecto.
+ */
+
+.panel {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  min-height: calc(100dvh - var(--header-height));
+  background: var(--color-bg);
+}
+
+.panel__sidebar {
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  height: calc(100dvh - var(--header-height));
+  padding: var(--space-6) var(--space-4);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.panel__title {
+  padding: 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.panel__group {
+  margin: var(--space-6) 0 var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+  text-transform: uppercase;
+}
+
+.panel__nav {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.panel__nav a {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  font-weight: 500;
+  color: var(--color-nav-text);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.panel__icon {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--color-muted);
+  transition: color 160ms ease;
+}
+
+.panel__nav a[aria-current='page'] {
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
+}
+
+.panel__nav a[aria-current='page'] .panel__icon {
+  color: var(--color-brand);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panel__nav a:not([aria-current='page']):hover {
+    background: var(--color-hover);
+  }
+}
+
+.panel__content {
+  min-width: 0;
+}
+
+/* Contenido del panel: título de página, tarjetas y listas como tablas de TailAdmin. */
+
+.panel .page {
+  max-width: 1180px;
+  margin: 0;
+  padding: var(--space-8) var(--space-8) var(--space-10);
+}
+
+.panel .page-header h1 {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.panel .row-list,
+.panel .card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
+}
+
+.panel .row-list .card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel .row-list > * {
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panel .row-list > *:hover {
+    background: var(--color-bg);
+  }
+}
+
+.panel .row-card__title {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.panel .row-card__title a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.panel .row-card__title a:hover {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+
+/* Insignias de estado: píldoras claras con texto oscuro del mismo tono (todas pasan AA). */
+
+.panel .status-badge {
+  padding: 0.125rem var(--space-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.panel .status-badge--neutral {
+  color: var(--color-badge-neutral);
+  background: var(--color-badge-neutral-bg);
+}
+
+.panel .status-badge--success {
+  color: var(--color-badge-success);
+  background: var(--color-badge-success-bg);
+}
+
+.panel .status-badge--warning {
+  color: var(--color-badge-warning);
+  background: var(--color-badge-warning-bg);
+}
+
+.panel .status-badge--closed {
+  color: var(--color-tag);
+  background: var(--color-tag-bg);
+}
+
+/* Paginación: botones con borde, como la tabla de TailAdmin. */
+
+.pagination {
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.pagination [aria-current='page'] {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.pagination .button {
+  min-height: 2.5rem;
+  border-radius: var(--radius-md);
+}
+
+/* Pantallas chicas: el menú pasa arriba y se desliza de costado. */
+
+@media (max-width: 900px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel__sidebar {
+    position: static;
+    height: auto;
+    padding: var(--space-3) var(--gutter);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .panel__title,
+  .panel__group {
+    display: none;
+  }
+
+  .panel__nav {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .panel__nav a {
+    flex: none;
+  }
+
+  .panel .page {
+    padding: var(--space-6) var(--gutter) var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel__nav a,
+  .panel__icon,
+  .panel .row-list > * {
+    transition: none;
+  }
+}

@@ -20,33 +20,44 @@ color: #666;
 
 ## Paleta
 
-El contraste está medido contra el fondo indicado, según WCAG 2.1 AA: 4.5:1 para texto y 3:1 para bordes de controles.
+El contraste está medido contra el fondo indicado, según WCAG 2.1 AA: 4.5:1 para texto y 3:1 para bordes de controles. La parte pública sigue el template de Figma "Free Real Estate Website Template - Rent & Buy" (rojo, Poppins, portada con buscador en tarjeta, pie oscuro) y los paneles el de TailAdmin (menú lateral, tarjetas con borde fino).
 
 ### Neutros
 
 | Token                  | Valor     | Uso                                           | Contraste                           |
 | ---------------------- | --------- | --------------------------------------------- | ----------------------------------- |
-| `--color-bg`           | `#f6f5f2` | Fondo de la página                            | —                                   |
+| `--color-bg`           | `#f7f7f8` | Fondo de la página y de los paneles           | —                                   |
 | `--color-surface`      | `#ffffff` | Tarjetas y controles                          | —                                   |
-| `--color-text`         | `#1b2733` | Texto principal                               | 15.17 sobre surface, 13.91 sobre bg |
-| `--color-muted`        | `#56616e` | Texto secundario                              | 6.30 sobre surface, 5.78 sobre bg   |
-| `--color-border`       | `#dedcd6` | Bordes de tarjetas y separadores (decorativo) | —                                   |
-| `--color-field-border` | `#858b94` | Borde de inputs, selects y chips              | 3.43 sobre surface                  |
-| `--color-skeleton`     | `#e6e4de` | Bloques de carga (decorativo)                 | —                                   |
+| `--color-text`         | `#1c1c1e` | Texto principal                               | 17.01 sobre surface, 15.89 sobre bg |
+| `--color-text-2`       | `#3a3a3c` | Texto de apoyo (zona, datos de la tarjeta)    | 11.35 sobre surface                 |
+| `--color-muted`        | `#636366` | Texto secundario                              | 5.99 sobre surface, 5.59 sobre bg   |
+| `--color-border`       | `#e5e5ea` | Bordes de tarjetas y separadores (decorativo) | —                                   |
+| `--color-field-border` | `#8e8e93` | Borde de inputs, selects y chips              | 3.26 sobre surface                  |
+| `--color-skeleton`     | `#ededf0` | Bloques de carga (decorativo)                 | —                                   |
 
 ### Marca
 
-| Token                    | Valor     | Uso                                   | Contraste                         |
-| ------------------------ | --------- | ------------------------------------- | --------------------------------- |
-| `--color-brand`          | `#1f3448` | Cabecera, hero y precios              | 12.78 con blanco                  |
-| `--color-brand-hover`    | `#16273a` | Hover sobre el azul marino            | —                                 |
-| `--color-brand-tint`     | `#e8edf2` | Selección, chips estáticos y sin foto | —                                 |
-| `--color-on-brand`       | `#ffffff` | Texto sobre marca o acento            | —                                 |
-| `--color-on-brand-muted` | `#c9d3dd` | Texto secundario sobre marca          | 8.43 sobre brand                  |
-| `--color-on-brand-line`  | `#41566b` | Línea sobre marca (decorativo)        | —                                 |
-| `--color-accent`         | `#b9521b` | **Solo la acción principal**          | 4.90 con blanco                   |
-| `--color-accent-hover`   | `#9c4414` | Hover del acento                      | 6.46 con blanco                   |
-| `--color-link`           | `#1f5f8b` | Enlaces y anillo de foco              | 6.84 sobre surface, 6.28 sobre bg |
+| Token                                            | Valor                 | Uso                                                  | Contraste                         |
+| ------------------------------------------------ | --------------------- | ---------------------------------------------------- | --------------------------------- |
+| `--color-brand`                                  | `#cc0001`             | Acción principal, precios, pestaña activa, marcador  | 5.89 con blanco                   |
+| `--color-brand-hover` / `--color-brand-active`   | `#b80001` / `#a30001` | Hover y clic sobre el rojo                           | 6.91 / 8.21 con blanco            |
+| `--color-brand-tint`                             | `#fae6e6`             | Ítem activo del panel, campana activa, sin foto      | 4.91 con brand                    |
+| `--color-brand-soft` / `--color-brand-soft-hover` | `#efb0b0` / `#f7d9d9` | Botón secundario del buscador, pestañas, tarjetas del pie | 9.32 con texto               |
+| `--color-on-brand`                               | `#ffffff`             | Texto sobre marca o acento                           | —                                 |
+| `--color-accent` / `--color-accent-hover`        | `#cc0001` / `#b80001` | Acción principal (mismo rojo que la marca)           | 5.89 / 6.91 con blanco            |
+| `--color-link`                                   | `#b80001`             | Enlaces                                              | 6.91 sobre surface, 6.46 sobre bg |
+| `--color-zone`                                   | `#b80001`             | Nombre de la zona                                    | 6.91 sobre surface                |
+| `--color-tag` / `--color-tag-bg`                 | `#4b32c3` / `#eeebfb` | Etiqueta "Casa en venta" e insignia de cerrada       | 8.26 con blanco, 7.04 sobre tag-bg |
+
+### Paneles y pie de página
+
+| Token                                                | Valor                 | Uso                               | Contraste |
+| ---------------------------------------------------- | --------------------- | --------------------------------- | --------- |
+| `--color-nav-text` / `--color-hover`                 | `#3a3a3c` / `#f2f2f4` | Menú lateral y su hover           | 10.15     |
+| `--color-badge-neutral` / `--color-badge-neutral-bg` | `#3a3a3c` / `#f2f2f4` | Insignia neutra del panel         | 10.15     |
+| `--color-badge-success` / `--color-badge-success-bg` | `#027a48` / `#ecfdf3` | Insignia de éxito del panel       | 5.13      |
+| `--color-badge-warning` / `--color-badge-warning-bg` | `#b54708` / `#fffaeb` | Insignia de aviso del panel       | 5.20      |
+| `--color-footer` / `--color-on-footer-muted`         | `#1c1c1e` / `#a1a1a6` | Pie de página oscuro y sus textos | 6.61      |
 
 ### Estados
 
@@ -56,13 +67,13 @@ El contraste está medido contra el fondo indicado, según WCAG 2.1 AA: 4.5:1 pa
 | `--color-error` / `--color-error-bg`     | `#b42318` / `#fef3f2` | Errores             | 6.05      |
 | `--color-success` / `--color-success-bg` | `#1b6e3c` / `#e6f4ea` | Publicada, guardado | 5.53      |
 
-**El naranja es escaso a propósito:** como máximo una acción principal en cada zona de la pantalla (Buscar, Ingresar, Crear cuenta). El resto usa `button--secondary`.
+**El rojo de acción es escaso a propósito:** como máximo una acción principal en cada zona de la pantalla (Buscar, Ingresar, Crear cuenta). El resto usa `button--secondary`.
 
 Solo hay tema claro: `color-scheme: light`.
 
 ## Tipografía
 
-- **Fuente:** la del sistema (`system-ui`). No se cargan fuentes externas: la CSP las bloquea, y no hacen falta.
+- **Fuente:** Poppins (la del template de Figma), empaquetada con `@fontsource/poppins`. No se cargan fuentes externas: la CSP las bloquea.
 - **Un solo `h1` por página,** sin saltar niveles.
 - **Precios:** `font-variant-numeric: tabular-nums`.
 

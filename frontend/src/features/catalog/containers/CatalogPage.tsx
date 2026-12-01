@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { PropertySummary } from '../../../core/models/listing'
+import type { PropertySummary, PropertyType } from '../../../core/models/listing'
 import { Button } from '../../../shared/ui/Button'
 import { EmptyState } from '../../../shared/ui/EmptyState'
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage'
-import { ListIcon, MapIcon } from '../../../shared/ui/icons'
+import { BuildingIcon, HouseIcon, ListIcon, MapIcon } from '../../../shared/ui/icons'
 import { Pagination } from '../../../shared/ui/Pagination'
 import { hasActiveFilters, type CatalogSort } from '../catalogFilters'
 import { countWithoutLocation, rowId, zonesOf } from '../catalogView'
+import { CatalogHero } from '../components/CatalogHero'
 import { CatalogMap } from '../components/CatalogMap'
 import { PropertyFilters } from '../components/PropertyFilters'
 import { PropertyRowList } from '../components/PropertyRowList'
@@ -18,6 +19,12 @@ import { useCatalog } from '../useCatalog'
 type CatalogView = 'list' | 'map'
 
 const NO_PROPERTIES: PropertySummary[] = []
+
+/** Atajos de tipo debajo del buscador, como las categorías del template. */
+const TYPE_SHORTCUTS: { type: PropertyType; label: string; Icon: typeof HouseIcon }[] = [
+  { type: 'HOUSE', label: 'Casas', Icon: HouseIcon },
+  { type: 'APARTMENT', label: 'Departamentos', Icon: BuildingIcon },
+]
 
 /**
  * Smart: une la URL, el facade del catálogo, la lista y el mapa. La fila y el marcador activos son
@@ -44,6 +51,11 @@ export function CatalogPage() {
     () => applyFilters({ ...filters, zone: undefined }),
     [applyFilters, filters],
   )
+  const toggleType = useCallback(
+    (type: PropertyType) =>
+      applyFilters({ ...filters, type: filters.type === type ? undefined : type }),
+    [applyFilters, filters],
+  )
   // Tocar un marcador lleva su fila a la vista (en el celular la lista está oculta y no hace falta).
   const selectFromMap = useCallback((propertyId: string) => {
     setActiveId(propertyId)
@@ -52,19 +64,29 @@ export function CatalogPage() {
 
   return (
     <section className="catalog" data-view={view}>
-      <div className="catalog__search">
+      <CatalogHero
+        title="Encuentra tu próxima casa o departamento"
+        lead="Propiedades en venta y alquiler, publicadas por agentes."
+        shortcuts={TYPE_SHORTCUTS.map(({ type, label, Icon }) => (
+          <button
+            key={type}
+            type="button"
+            className="hero-shortcut"
+            aria-pressed={filters.type === type}
+            onClick={() => toggleType(type)}
+          >
+            <span className="hero-shortcut__icon">
+              <Icon className="hero-shortcut__svg" />
+            </span>
+            {label}
+          </button>
+        ))}
+      >
         <PropertyFilters value={filters} onFiltersChange={applyFilters} />
-      </div>
+      </CatalogHero>
 
       <div className="catalog__split">
         <div className="catalog__list">
-          <header className="catalog__intro">
-            <h1>Encuentra tu próxima casa o departamento</h1>
-            <p className="catalog__lead">
-              Propiedades en venta y alquiler, publicadas por agentes.
-            </p>
-          </header>
-
           {loading && <PropertyRowsSkeleton label="Buscando propiedades…" />}
 
           {error && (
@@ -84,6 +106,7 @@ export function CatalogPage() {
                 onPick={pickZone}
                 onClear={clearZone}
               />
+              <h2 className="catalog__title">Descubre las propiedades</h2>
               <div className="results-bar">
                 <p className="results-count" role="status">
                   {page.page.totalElements === 1
