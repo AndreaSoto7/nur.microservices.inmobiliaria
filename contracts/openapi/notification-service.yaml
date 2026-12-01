@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: notification-service
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Avisos dentro de la app para agentes y clientes (ADR 0007). Se crean a partir de eventos de Kafka: la API solo los lee y los marca como leídos.
     Cada usuario ve solo los suyos: el destinatario es el `sub` del access token.
     El servicio valida la firma con el JWKS, `kid`, `alg=RS256`, `exp`, `iss=identity-service`, `aud=inmobiliaria` y `typ=at+jwt`.
     Si no puede descargar el JWKS no sabe si el token es válido, y responde 503 `SERVICE_UNAVAILABLE`: no es que la sesión haya vencido.
     Además de los errores documentados, el gateway responde 400, 413, 429, 502, 503 y 504 (`GATEWAY_*`).
+    Los avisos nuevos también llegan en tiempo real por un WebSocket (`/api/v1/notifications/stream`, ADR 0009).
 servers:
   - url: http://localhost:8080
     description: API Gateway (desarrollo)
@@ -133,6 +134,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /api/v1/notifications/stream:
+    get:
+      tags: [notifications]
+      operationId: streamNotifications
+      summary: Recibir mis avisos nuevos en tiempo real (WebSocket)
+      description: |
+        Abre un WebSocket (RFC 6455) por el que el servicio manda cada aviso nuevo del dueño del token apenas se crea
+        (ADR 0009). No reemplaza a `GET /api/v1/notifications`: al conectarse (y al reconectarse), el cliente lee la
+        lista como siempre, y el canal solo le avisa lo que llega después.
+
+        **Token.** El navegador no puede mandar `Authorization` al abrir un WebSocket, así que el access token viaja
+        en `Sec-WebSocket-Protocol`, como un segundo subprotocolo con el prefijo `bearer.`:
+
+        ```
+        Sec-WebSocket-Protocol: inmobiliaria.notifications.v1, bearer.<access token>
+        ```
+
+        El servicio responde con `Sec-WebSocket-Protocol: inmobiliaria.notifications.v1` (nunca devuelve el token).
+        También acepta `Authorization: Bearer <token>`, para clientes que sí pueden mandarlo. El token se valida igual
+        que en el resto de la API, y el gateway también lo valida antes de abrir el canal.
+
+        **Mensajes del servicio** (texto, JSON): `NotificationStreamMessage`. El cliente ignora los `type` que no
+        conoce. El cliente no manda mensajes; si manda alguno, se descarta.
+
+        **Cierre.** El servicio cierra con:
+        - `4001` cuando vence el access token: el cliente lo renueva y se vuelve a conectar.
+        - `1001` cuando la réplica se apaga: el cliente se vuelve a conectar.
+        - `1008` si el usuario ya tiene demasiadas conexiones abiertas (5).
+
+        El servicio manda un ping cada 25 s para que ningún intermediario corte la conexión por inactividad.
+        Solo se acepta desde los orígenes del frontend (`http://localhost:5173` en desarrollo).
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: Upgrade
+          in: header
+          required: true
+          schema: { type: string, enum: [websocket] }
+        - name: Sec-WebSocket-Protocol
+          in: header
+          required: true
+          description: '`inmobiliaria.notifications.v1` y, si no se manda `Authorization`, `bearer.<access token>`.'
+          schema: { type: string }
+          example: inmobiliaria.notifications.v1, bearer.eyJhbGciOiJSUzI1NiIsImtpZCI6Ii4uLiJ9...
+      responses:
+        '101':
+          description: Canal abierto. Desde aquí viajan mensajes `NotificationStreamMessage`.
+          headers:
+            Sec-WebSocket-Protocol:
+              schema: { type: string, enum: [inmobiliaria.notifications.v1] }
+        '400':
+          description: No es un pedido de WebSocket válido o no ofrece el subprotocolo `inmobiliaria.notifications.v1`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: El origen no es el del frontend.
+
   /health:
     get:
       tags: [health]
@@ -251,6 +312,29 @@ components:
           type: [string, 'null']
           format: date-time
           description: '`null` mientras no se lea.'
+
+    NotificationStreamMessage:
+      type: object
+      description: |
+        Mensaje del WebSocket de avisos. Hoy solo existe `notification.created`; el cliente ignora los tipos que no
+        conoce.
+      required: [type, notification]
+      properties:
+        type:
+          type: string
+          enum: [notification.created]
+        notification:
+          $ref: '#/components/schemas/Notification'
+      example:
+        type: notification.created
+        notification:
+          id: 7b1e4c2a-9d3f-4a6b-8c21-0f5e6d7c8b9a
+          type: VISIT_REQUESTED
+          message: Recibiste una nueva solicitud de visita.
+          propertyId: 3c9d2e1f-4a5b-4c6d-8e7f-9a0b1c2d3e4f
+          visitId: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+          createdAt: '2026-12-01T14:30:00Z'
+          readAt: null
 
     PageMeta:
       type: object
