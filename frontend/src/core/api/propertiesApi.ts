@@ -21,6 +21,21 @@ export const propertiesApi = {
     return apiRequest<Page<PropertySummary>>(`/api/v1/properties?${query}`, { auth: true, signal })
   },
 
+  /** Solo ADMIN: las propiedades de todos los agentes, para moderarlas (scope=all). */
+  listAll: (
+    params: { status?: PropertyStatus; agentId?: string; page: number },
+    signal?: AbortSignal,
+  ) => {
+    const query = new URLSearchParams({
+      scope: 'all',
+      page: String(params.page),
+      sort: 'updatedAt,desc',
+    })
+    if (params.status) query.set('status', params.status)
+    if (params.agentId) query.set('agentId', params.agentId)
+    return apiRequest<Page<PropertySummary>>(`/api/v1/properties?${query}`, { auth: true, signal })
+  },
+
   get: (propertyId: string, signal?: AbortSignal) =>
     apiRequest<PropertyDetail>(propertyPath(propertyId), { auth: true, signal }),
 
@@ -63,6 +78,10 @@ export const propertiesApi = {
 
   /** Una foto de un borrador o de una propiedad pausada: solo la ve su agente, con su token. */
   imageBlob: (imageUrl: string, signal?: AbortSignal) => apiBlob(imageUrl, { auth: true, signal }),
+
+  /** Elimina un borrador (el dueño o un ADMIN). Una propiedad que ya se publicó responde 409. */
+  removeDraft: (propertyId: string) =>
+    apiRequest<void>(propertyPath(propertyId), { method: 'DELETE', auth: true }),
 
   transition: (propertyId: string, transition: PropertyTransition) =>
     apiRequest<void>(`${propertyPath(propertyId)}/${transition}`, { method: 'POST', auth: true }),

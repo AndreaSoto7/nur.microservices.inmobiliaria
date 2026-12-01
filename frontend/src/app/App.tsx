@@ -2,6 +2,8 @@ import { Link, Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from '../core/auth/RequireAuth'
 import { AdminLayout } from '../features/admin/AdminLayout'
 import { AdminUsersPage } from '../features/admin/containers/AdminUsersPage'
+import { AdminPropertiesPage } from '../features/admin/publications/containers/AdminPropertiesPage'
+import { AdminPropertyEditPage } from '../features/admin/publications/containers/AdminPropertyEditPage'
 import { AgentInquiriesPage } from '../features/agent/inquiries/containers/AgentInquiriesPage'
 import { AgentLeadsPage } from '../features/agent/lead-follow-up/containers/AgentLeadsPage'
 import { AgentLayout } from '../features/agent/AgentLayout'
@@ -70,6 +72,8 @@ export function App() {
         >
           <Route index element={<Navigate to="users" replace />} />
           <Route path="users" element={<AdminUsersPage />} />
+          <Route path="properties" element={<AdminPropertiesPage />} />
+          <Route path="properties/:propertyId" element={<AdminPropertyEditPage />} />
         </Route>
         <Route
           path="agent"
