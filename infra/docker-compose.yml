@@ -104,7 +104,8 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   # UI (nginx sin root, con CSP). Se publica en 5173: es el origen que permite el CORS del gateway.
-  # VITE_API_BASE_URL (build) y API_ORIGIN (CSP) deben ser la misma URL del gateway vista desde el navegador.
+  # VITE_API_BASE_URL (build), API_ORIGIN y API_WS_ORIGIN (CSP) deben ser la misma URL del gateway vista desde el
+  # navegador (la última con ws:// o wss://).
   frontend:
     build:
       context: ../frontend
@@ -112,6 +113,7 @@ services:
         VITE_API_BASE_URL: http://localhost:8080
     environment:
       API_ORIGIN: http://localhost:8080
+      API_WS_ORIGIN: ws://localhost:8080
     ports:
       - "5173:8080"
 

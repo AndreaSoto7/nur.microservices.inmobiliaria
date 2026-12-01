@@ -20,7 +20,7 @@ Instrucciones para trabajar en el frontend. Complementa al `CLAUDE.md` raíz, qu
 | Registro, login, sesión | identity: `/api/v1/auth/**`, `/api/v1/users/me` |
 | Catálogo y detalle públicos | listing: `/api/v1/catalog/properties` (filtros en la URL) |
 | Favoritos | listing: `/api/v1/favorites` |
-| Avisos | notification: `/api/v1/notifications` (ADR 0007) |
+| Avisos | notification: `/api/v1/notifications` (ADR 0007) y el WebSocket `/api/v1/notifications/stream` (ADR 0009) |
 | Mis propiedades, galería (agente) | listing: `/api/v1/properties/**` |
 | Consultas, visitas, oportunidades | visit: `/api/v1/inquiries`, `/api/v1/visits`, `/api/v1/leads` |
 | Administración de usuarios | identity: `/api/v1/users/**` (solo `ADMIN`) |
@@ -103,7 +103,8 @@ frontend/src/
       useFavorites.ts   (facade de la página y del botón)
     notifications/
       containers/  NotificationsPage  NotificationsNavLink  NotificationToaster   (smart) · components/ NotificationList  NotificationToast   (dumb)
-      useNotifications.ts   (facade de la página, del contador y de los últimos sin leer) · notificationToast.ts (qué anunciar, con tests)
+      useNotifications.ts   (facade de la página, del contador, de los últimos sin leer y del canal en vivo) · notificationToast.ts (qué anunciar, con tests)
+      notificationStream.ts (WebSocket de avisos: token como subprotocolo, reconexión y 4001, con tests) · liveQueries.ts (qué listas refresca cada aviso, con tests)
     admin/           AdminLayout.tsx: menú lateral de la administración, sobre PanelLayout (smart)
       containers/  AdminUsersPage   (smart) · components/ AdminUserRow  RolesForm   (dumb)
       useAdminUsers.ts (facade; rol y página en la URL)
@@ -186,7 +187,13 @@ frontend/src/
 - Ruta `/notifications`, para cualquier usuario con sesión. El filtro "Solo sin leer" y la página viven en la URL.
 - `type` es `string` y no un enum: el contrato pide tolerar tipos nuevos, y el texto ya viene en `message`.
 - `notificationLink` decide a qué pantalla lleva cada aviso según su tipo. Con un tipo desconocido lleva a la ficha pública de la propiedad, o a ningún lado si no hay propiedad.
-- Los últimos sin leer se vuelven a pedir cada 30 s (`useLatestUnread`), porque los avisos nacen de eventos y nadie le avisa al navegador. Una sola request sirve al contador y al anuncio. Se monta solo con sesión. Si notification no responde, el enlace sigue ahí sin número.
+- **Avisos en vivo (ADR 0009):** con sesión, `NotificationStream` abre el WebSocket `ws://<gateway>/api/v1/notifications/stream` con los subprotocolos `inmobiliaria.notifications.v1` y `bearer.<access token>` (el navegador no puede mandar `Authorization` al abrir un WebSocket).
+  - Cada mensaje `notification.created` vuelve a pedir los avisos y las listas que cambió (`liveQueries.ts`): la solicitud nueva aparece sola en la pantalla del agente, y la visita programada en la del cliente. Los tipos desconocidos solo refrescan los avisos.
+  - Si se corta, se reconecta con espera creciente (1 s a 30 s). Con `4001` (token vencido) renueva la sesión y se reconecta al momento; con `1008` (demasiadas pestañas) espera un minuto. Antes de conectar, si el token vence en menos de 30 s, lo renueva (solo lee `exp`: validar es cosa del servidor).
+  - Al abrirse o cerrarse el canal vuelve a pedir los avisos, para no perder lo que llegó mientras estaba caído.
+- Los últimos sin leer (`useLatestUnread`) se vuelven a pedir cada 30 s **solo mientras el canal en vivo está cerrado**: es el respaldo. Una sola request sirve al contador y al anuncio. Se monta solo con sesión. Si notification no responde, el enlace sigue ahí sin número.
+- En los tests, `src/test/setup.ts` reemplaza `WebSocket` por uno inerte: ningún test abre conexiones. Los del canal usan su propio socket falso.
+- La CSP de nginx permite `API_WS_ORIGIN` (`ws://localhost:8080`) en `connect-src`.
 - **Anuncio de avisos nuevos:** `NotificationToaster` muestra un mensaje que baja desde arriba con un título según el tipo ("Tienes una nueva consulta") y un botón para ir a verlo; se va solo a los 6 s, salvo con el puntero encima. Hasta qué aviso ya se anunció se guarda por usuario en `localStorage`: al recargar no se repite. En `/notifications` no anuncia nada.
 - Cada aviso se puede borrar; el evento que lo creó no lo vuelve a crear.
 

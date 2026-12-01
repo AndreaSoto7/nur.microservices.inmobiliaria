@@ -1,12 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import { notificationsApi } from '../../core/api/notificationsApi'
 import { errorMessage } from '../../core/api/problem'
+import { refreshSession } from '../../core/auth/session'
+import { tokenStore } from '../../core/auth/tokenStore'
 import { parsePageParam } from '../../shared/format/pageParam'
+import { queriesToRefresh } from './liveQueries'
+import { connectNotificationStream } from './notificationStream'
 
 const PAGE_SIZE = 20
-/** Los avisos nacen de eventos: nadie le avisa al navegador, así que se vuelven a pedir cada tanto. */
+/**
+ * Respaldo del WebSocket de avisos: mientras el canal en vivo está cerrado (o no conecta), la lista se vuelve a
+ * pedir cada tanto.
+ */
 const UNREAD_POLL_MS = 30_000
 /** Los últimos sin leer: alcanzan para el contador (totalElements) y para anunciar los nuevos. */
 const LATEST_UNREAD = 5
@@ -68,8 +75,40 @@ export function useNotificationsPage() {
   }
 }
 
+/** Si el canal en vivo está abierto, los avisos nuevos llegan solos y no hace falta preguntar. */
+let liveStreamOpen = false
+
 /**
- * Los últimos avisos sin leer, consultados cada 30 segundos. La comparten el contador de la cabecera y el
+ * Mantiene abierto el WebSocket de avisos (ADR 0009). Cada aviso nuevo vuelve a pedir los avisos y las listas
+ * que cambió (la solicitud nueva aparece en la pantalla del agente). Cada vez que el canal se abre o se
+ * cierra, vuelve a pedir los avisos: lo que llegó mientras estaba caído no se pierde.
+ */
+export function useNotificationStream() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const refetch = () => void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    const stop = connectNotificationStream({
+      getToken: tokenStore.getAccessToken,
+      refresh: refreshSession,
+      onNotification: (type) => {
+        for (const queryKey of queriesToRefresh(type))
+          void queryClient.invalidateQueries({ queryKey })
+      },
+      onConnectionChange: (open) => {
+        liveStreamOpen = open
+        refetch()
+      },
+    })
+    return () => {
+      stop()
+      liveStreamOpen = false
+    }
+  }, [queryClient])
+}
+
+/**
+ * Los últimos avisos sin leer. Con el canal en vivo abierto se vuelven a pedir cuando llega uno; si está
+ * cerrado, cada 30 segundos. La comparten el contador de la cabecera y el
  * anuncio de avisos nuevos: es una sola request. Si falla no molesta: no hay número ni anuncio.
  */
 export function useLatestUnread() {
@@ -77,7 +116,7 @@ export function useLatestUnread() {
     queryKey: ['notifications', 'unread-latest'],
     queryFn: ({ signal }) =>
       notificationsApi.list({ page: 1, size: LATEST_UNREAD, unread: true }, signal),
-    refetchInterval: UNREAD_POLL_MS,
+    refetchInterval: () => (liveStreamOpen ? false : UNREAD_POLL_MS),
   })
 }
 
