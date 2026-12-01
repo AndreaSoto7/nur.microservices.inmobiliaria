@@ -22,6 +22,10 @@ public record CommandMetadata(Actor actor, UUID userId, String correlationId, UU
         return new CommandMetadata(Actor.AGENT, userId, correlationId, null);
     }
 
+    public static CommandMetadata admin(UUID userId, String correlationId) {
+        return new CommandMetadata(Actor.ADMIN, userId, correlationId, null);
+    }
+
     public static CommandMetadata client(UUID userId, String correlationId) {
         return new CommandMetadata(Actor.CLIENT, userId, correlationId, null);
     }
@@ -32,5 +36,9 @@ public record CommandMetadata(Actor actor, UUID userId, String correlationId, UU
 
     public boolean isSystem() {
         return actor == Actor.SYSTEM;
+    }
+
+    public boolean isAdmin() {
+        return actor == Actor.ADMIN;
     }
 }

@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public record PropertySummaryResponse(
         UUID id,
+        UUID agentId,
         String title,
         String propertyType,
         String operationType,
@@ -25,7 +26,8 @@ public record PropertySummaryResponse(
         Instant updatedAt) {
 
     public static PropertySummaryResponse from(PropertySummaryView v) {
-        return new PropertySummaryResponse(v.id(), v.title(), v.propertyType(), v.operationType(), v.status(),
+        return new PropertySummaryResponse(v.id(), v.agentId(), v.title(), v.propertyType(), v.operationType(),
+                v.status(),
                 new MoneyDto(v.priceAmount(), v.priceCurrency()), v.zone(), v.latitude(), v.longitude(),
                 v.bedrooms(), v.bathrooms(), v.areaM2(), v.features(), v.coverImageUrl(), v.publishedAt(),
                 v.updatedAt());

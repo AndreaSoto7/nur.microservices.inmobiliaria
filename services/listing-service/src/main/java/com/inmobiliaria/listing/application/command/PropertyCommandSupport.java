@@ -30,10 +30,13 @@ public class PropertyCommandSupport {
         this.clock = clock;
     }
 
-    /** Carga la propiedad y verifica que quien actúa sea su agente. SYSTEM se salta solo el permiso. */
+    /**
+     * Carga la propiedad y verifica que quien actúa sea su agente. SYSTEM y ADMIN se saltan solo el permiso, nunca
+     * las reglas de estado. Qué comandos puede pedir un ADMIN lo decide la API.
+     */
     public Property loadForChange(PropertyId id, CommandMetadata metadata) {
         Property property = repository.findById(id).orElseThrow(() -> new PropertyNotFoundException(id));
-        if (!metadata.isSystem() && !property.isOwnedBy(metadata.userId())) {
+        if (!metadata.isSystem() && !metadata.isAdmin() && !property.isOwnedBy(metadata.userId())) {
             throw new NotPropertyOwnerException();
         }
         return property;
@@ -44,6 +47,11 @@ public class PropertyCommandSupport {
         repository.save(property);
         catalog.sync(property);
         events.publish(property, pending, metadata);
+    }
+
+    /** Borra la propiedad. Solo para borradores: nunca se publicaron, así que no hay eventos ni proyección. */
+    public void delete(Property property) {
+        repository.delete(property.id());
     }
 
     public Instant now() {

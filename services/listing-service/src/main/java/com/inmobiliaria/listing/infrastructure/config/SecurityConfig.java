@@ -44,8 +44,9 @@ public class SecurityConfig {
                         .requestMatchers("/docs", "/docs/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalog/**", "/api/v1/properties/*/images/*")
                         .permitAll()
-                        // El rol se revisa antes de validar el cuerpo: un CLIENT recibe 403, no 400.
-                        .requestMatchers("/api/v1/properties/**").hasRole("AGENT")
+                        // El rol se revisa antes de validar el cuerpo: un CLIENT recibe 403, no 400. Qué puede
+                        // hacer el ADMIN (moderar) lo decide cada método con @PreAuthorize.
+                        .requestMatchers("/api/v1/properties/**").hasAnyRole("AGENT", "ADMIN")
                         .requestMatchers("/api/v1/favorites/**").hasAnyRole("CLIENT", "AGENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth

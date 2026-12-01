@@ -94,7 +94,7 @@ Ningún servicio llama a otro por HTTP. El detalle de cada flecha está en el `C
 | Visita | `Visit` | `REQUESTED`, `SCHEDULED`, `COMPLETED`, `CANCELLED`, `REJECTED` |
 | Oportunidad | `Lead` | Seguimiento comercial de un cliente con una propiedad. `OPEN` / `CLOSED` con `LeadOutcome` `WON` o `LOST` |
 | Favorito | `Favorite` | Propiedad guardada por un usuario (aggregate de listing, ADR 0003) |
-| Quién actúa | `Actor` | `CLIENT`, `AGENT`, `SYSTEM` (`SYSTEM` = una política que reacciona a un evento) |
+| Quién actúa | `Actor` | `CLIENT`, `AGENT`, `ADMIN`, `SYSTEM` (`SYSTEM` = una política que reacciona a un evento; `ADMIN` modera publicaciones en listing) |
 | Política | handler de evento | "Cuando pasa X, entonces se ejecuta Y" en otro aggregate (ADR 0005) |
 
 Los términos propios de un solo servicio están en su `CLAUDE.md`.

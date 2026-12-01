@@ -14,6 +14,9 @@ public interface PropertyReadModel {
 
     PageResult<PropertySummaryView> listByAgent(UUID agentId, Optional<PropertyStatus> status, PageRequest page);
 
+    /** Las propiedades de todos los agentes (o de uno), para que el admin modere las publicaciones. */
+    PageResult<PropertySummaryView> listAll(Optional<UUID> agentId, Optional<PropertyStatus> status, PageRequest page);
+
     PageResult<FavoriteView> listFavorites(UUID userId, PageRequest page);
 
     Optional<ImageLocation> findImage(UUID propertyId, UUID imageId);

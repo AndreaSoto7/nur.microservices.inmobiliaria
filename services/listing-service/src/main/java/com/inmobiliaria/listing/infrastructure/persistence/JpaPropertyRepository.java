@@ -38,6 +38,15 @@ public class JpaPropertyRepository implements PropertyRepository {
     }
 
     @Override
+    public void delete(PropertyId id) {
+        PropertyJpaEntity entity = em.find(PropertyJpaEntity.class, id.value());
+        if (entity != null) {
+            // Las fotos y los extras se van con la propiedad (cascade y ON DELETE CASCADE).
+            em.remove(entity);
+        }
+    }
+
+    @Override
     public List<PropertyId> findAllIds() {
         return em.createQuery("SELECT p.id FROM PropertyJpaEntity p ORDER BY p.id", UUID.class).getResultList()
                 .stream().map(PropertyId::new).toList();
