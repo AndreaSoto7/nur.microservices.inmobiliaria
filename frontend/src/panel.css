@@ -234,3 +234,11 @@
     transition: none;
   }
 }
+
+/* Edición de una publicación por el admin: el formulario ocupa el ancho de lectura, no el de su contenido. */
+.panel .admin-form {
+  width: 100%;
+  max-width: 44rem;
+  justify-items: stretch;
+  padding: var(--space-6);
+}

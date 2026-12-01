@@ -1,6 +1,6 @@
 # frontend — React + Vite + TypeScript
 
-Instrucciones para trabajar en el frontend. Complementa al `CLAUDE.md` raíz, que siempre aplica. Ya están todas las pantallas del enunciado: registro, login, catálogo con mapa, detalle, favoritos, avisos, consultas y visitas del interesado, el panel de agente y la administración de usuarios. Este frontend nació en `frontend-lab/` para probar las skills de diseño (Emil Kowalski, Impeccable y Taste) y reemplazó al anterior. Si algo no coincide con el código, corrígelo en el mismo PR.
+Instrucciones para trabajar en el frontend. Complementa al `CLAUDE.md` raíz, que siempre aplica. Ya están todas las pantallas del enunciado: registro, login, catálogo con mapa, detalle, favoritos, avisos, consultas y visitas del interesado, el panel de agente y la administración de usuarios y de publicaciones. Este frontend nació en `frontend-lab/` para probar las skills de diseño (Emil Kowalski, Impeccable y Taste) y reemplazó al anterior. Si algo no coincide con el código, corrígelo en el mismo PR.
 
 ## Ficha
 
@@ -24,6 +24,7 @@ Instrucciones para trabajar en el frontend. Complementa al `CLAUDE.md` raíz, qu
 | Mis propiedades, galería (agente) | listing: `/api/v1/properties/**` |
 | Consultas, visitas, oportunidades | visit: `/api/v1/inquiries`, `/api/v1/visits`, `/api/v1/leads` |
 | Administración de usuarios | identity: `/api/v1/users/**` (solo `ADMIN`) |
+| Administración de publicaciones | listing: `GET /api/v1/properties?scope=all`, ver, editar, `publish`, `pause` y `DELETE` de borradores (solo `ADMIN` o el dueño; contrato 0.5.0) |
 
 Nunca se llama a un microservicio directo.
 
@@ -34,7 +35,7 @@ Paleta, tokens, tipografía, estados de pantalla y accesibilidad: [`docs/convenc
 - **Inspiración:** la parte pública sigue el template de Figma [Free Real Estate Website Template - Rent & Buy](https://www.figma.com/community/file/1310158712422902486) (FigmaCom, Figma Community, CC BY 4.0): cabecera blanca, portada con el buscador en tarjeta y pestañas Alquiler/Venta, zonas en círculos, tarjetas con etiquetas sobre la foto y fila de íconos, pie oscuro con dos tarjetas de acción. Se tomaron medidas, colores y tipografía, no sus fotos: la ciudad de la portada es un SVG propio (`HeroSkyline`). Los paneles siguen el template [TailAdmin](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard) (MIT: menú lateral, tarjetas con borde fino, insignias claras). No se usa Tailwind.
 - Tokens en `src/index.css` (rojo `#cc0001`, rosado `#efb0b0`, texto `#1c1c1e`, fondo `#f7f7f8`, pie `#1c1c1e`) y la piel en `src/skin.css`. Estilos por zona: `catalog.css` (catálogo, mapa, ficha), `editor.css` (asistente de propiedad y galería), `visits.css` (visitas, avisos, diálogos), `estate.css` (portada, buscador, zonas, tarjetas, marcadores del mapa y pie con el diseño del template de Figma) y `panel.css` (menú lateral, listas e insignias de los paneles con el estilo de TailAdmin). `estate.css` y `panel.css` se cargan al final y pisan lo anterior.
 - Tipografía Poppins, empaquetada con `@fontsource/poppins` (sin fuentes externas: la CSP no las permite).
-- **Paneles:** `shared/ui/PanelLayout` (dumb) arma el menú lateral y el contenido; `AgentLayout` y `AdminLayout` (smart) le pasan los `NavLink`. Una sección nueva del admin (por ejemplo, gestionar publicaciones) es un enlace más en `AdminLayout` y una ruta hija de `/admin`.
+- **Paneles:** `shared/ui/PanelLayout` (dumb) arma el menú lateral y el contenido; `AgentLayout` y `AdminLayout` (smart) le pasan los `NavLink`. Una sección nueva del admin es un enlace más en `AdminLayout` y una ruta hija de `/admin` (hoy: Usuarios y roles, y Publicaciones).
 - El contexto de diseño (para quién es, qué evitar) está en `PRODUCT.md`. Las skills de diseño del repo (`emil-design-eng`, `impeccable`, `design-taste-frontend`) lo leen.
 - Hover solo con `@media (hover: hover)`: en el celular, un toque dejaba el botón resaltado.
 
@@ -108,6 +109,10 @@ frontend/src/
     admin/           AdminLayout.tsx: menú lateral de la administración, sobre PanelLayout (smart)
       containers/  AdminUsersPage   (smart) · components/ AdminUserRow  RolesForm   (dumb)
       useAdminUsers.ts (facade; rol y página en la URL)
+      publications/
+        containers/  AdminPropertiesPage  AdminPropertyEditPage   (smart)
+        components/  AdminPropertyList  AdminPropertyForm   (dumb)
+        useAdminProperties.ts (facade; estado, agente y página en la URL; useAgentNames) · adminActions.ts (con tests)
     my-visits/
       containers/  MyVisitsPage   (smart) · components/ MyVisitRow  VisitDetails  ReasonPanel   (dumb)
       useMyVisits.ts (facade)
@@ -121,6 +126,8 @@ frontend/src/
 | `NotificationsPage` | `NotificationList` (`onMarkRead`, `onRemove`), `Pagination` |
 | `NotificationToaster` | `NotificationToast` (`onClose`, `onHold`) |
 | `AdminUsersPage` | `AdminUserRow` (`onAssignRoles`, `onDeactivate`, `onActivate`), `RolesForm`, `FilterSelect`, `Pagination` |
+| `AdminPropertiesPage` | `AdminPropertyList` (`onTransition`, `onDelete`), `FilterSelect`, `Pagination` |
+| `AdminPropertyEditPage` | `AdminPropertyForm` (`onSave`), `PropertyStatusBadge` |
 | `MyVisitsPage` | `MyVisitRow` (`onCancel`, `onAccept`, `onPropose`), `VisitDetails`, `ReasonPanel`, `TimeProposalForm`, `FilterSelect`, `Pagination` |
 | `FavoritesPage`, `FavoriteControl` | `FavoriteList` (`onRemove`), `FavoriteToggle` (`onToggle`), `Pagination` |
 | `AgentPropertiesPage` | `PropertyAdminList` (`onTransition`), `PropertyActions` (`onRun`), `PropertyStatusBadge`, `FilterSelect` (`onChange`) |
@@ -174,6 +181,13 @@ frontend/src/
 
 - Ruta `/admin/users` (`/admin` lleva ahí), solo con rol `ADMIN`, dentro del menú lateral de `AdminLayout`. El filtro de rol y la página viven en la URL.
 - Sobre la propia cuenta no se ofrece desactivar ni quitarse el rol de administrador. Es comodidad de UI: la regla la hace cumplir identity (`USER_OWN_ACCOUNT_PROTECTED`).
+
+## Administración de publicaciones
+
+- Ruta `/admin/properties`, solo `ADMIN`: las publicaciones de todos los agentes (`propertiesApi.listAll`, `scope=all`), con filtro por estado y por agente en la URL, y paginación.
+- El nombre del agente lo da identity (`usersApi.list({ role: 'AGENT', size: 100 })` en `useAgentNames`): listing solo guarda el `agentId`, y los servicios no se llaman entre sí. Si no se encuentra, se muestra "Agente sin nombre".
+- Acciones según el estado (`adminActions.ts`): borrador → Publicar y Eliminar (con confirmación en la fila); publicada → Pausar; pausada → Volver a publicar. Reservar, vender y alquilar son del agente. Si el servicio rechaza algo (por ejemplo, pausar con visitas confirmadas), se muestra su mensaje arriba de la lista.
+- `/admin/properties/:propertyId` corrige título, descripción, precio, zona y dirección (`AdminPropertyForm`); la ubicación en el mapa se conserva. Fotos y características son del agente.
 - La `key` de cada fila incluye roles y estado: al guardar, la fila se reinicia y el panel se cierra. Si falla, el panel sigue abierto para corregir.
 - Los cambios llegan a los demás servicios cuando la persona renueva su token, en 15 minutos como máximo, y la pantalla lo avisa.
 

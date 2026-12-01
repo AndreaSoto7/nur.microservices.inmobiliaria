@@ -6,8 +6,9 @@ const userPath = (userId: string) => `/api/v1/users/${encodeURIComponent(userId)
 
 // Administración de usuarios, solo ADMIN (contracts/openapi/identity-service.yaml).
 export const usersApi = {
-  list: (params: { role?: Role; page: number }, signal?: AbortSignal) => {
+  list: (params: { role?: Role; page: number; size?: number }, signal?: AbortSignal) => {
     const query = new URLSearchParams({ page: String(params.page) })
+    if (params.size) query.set('size', String(params.size))
     if (params.role) query.set('role', params.role)
     return apiRequest<Page<AdminUser>>(`/api/v1/users?${query}`, { auth: true, signal })
   },

@@ -48,6 +48,8 @@ export interface Location {
 
 export interface PropertySummary {
   id: string
+  /** Agente dueño: solo viene en el listado de propiedades (el del agente o el del admin). */
+  agentId?: string | null
   title: string
   propertyType: PropertyType
   operationType: OperationType
