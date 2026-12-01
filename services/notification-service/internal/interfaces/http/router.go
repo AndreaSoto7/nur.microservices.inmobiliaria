@@ -18,6 +18,8 @@ type Dependencies struct {
 	List      ListUseCase
 	MarkRead  MarkReadUseCase
 	Delete    DeleteUseCase
+	// Stream es el WebSocket de avisos en vivo (ADR 0009). Sin Feed, la ruta no existe.
+	Stream StreamDependencies
 }
 
 // NewRouter arma las rutas de la API.
@@ -26,6 +28,9 @@ func NewRouter(deps Dependencies) http.Handler {
 	mux.HandleFunc("GET /health", health)
 	mux.HandleFunc("GET /health/ready", readiness(deps))
 	mux.HandleFunc("GET /api/v1/notifications", requireUser(deps, listNotifications(deps)))
+	if deps.Stream.Feed != nil {
+		mux.HandleFunc("GET /api/v1/notifications/stream", streamNotifications(deps))
+	}
 	mux.HandleFunc("PATCH /api/v1/notifications/{notificationId}", requireUser(deps, markNotificationRead(deps)))
 	mux.HandleFunc("DELETE /api/v1/notifications/{notificationId}", requireUser(deps, deleteNotification(deps)))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
