@@ -69,45 +69,42 @@ export const PropertyFilters = memo(function PropertyFilters({
 
   return (
     <form className="filters card" onSubmit={handleSubmit} aria-label="Filtros del catálogo">
+      <fieldset className="filters__tabs">
+        <legend className="visually-hidden">Operación</legend>
+        {OPERATION_TABS.map(({ value: operation, label }) => (
+          <label key={label} className="filters__tab">
+            <input
+              type="radio"
+              name="operation"
+              checked={(draft.operation ?? '') === operation}
+              onChange={() =>
+                applyNow('operation', (operation || undefined) as CatalogFilters['operation'])
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <div className="filters__primary">
         <label className="field filters__zone">
-          Zona
+          <span className="visually-hidden">Zona</span>
           <input
             type="search"
-            placeholder="Equipetrol, Urubó…"
+            placeholder="Zona: Equipetrol, Urubó…"
             maxLength={100}
             value={draft.zone ?? ''}
             onChange={(event) => update('zone', event.target.value)}
           />
         </label>
         <label className="field">
-          Operación
-          <select
-            value={draft.operation ?? ''}
-            onChange={(event) =>
-              applyNow(
-                'operation',
-                (event.target.value || undefined) as CatalogFilters['operation'],
-              )
-            }
-          >
-            <option value="">Venta o alquiler</option>
-            {Object.entries(OPERATION_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Tipo
+          <span className="visually-hidden">Tipo</span>
           <select
             value={draft.type ?? ''}
             onChange={(event) =>
               applyNow('type', (event.target.value || undefined) as CatalogFilters['type'])
             }
           >
-            <option value="">Cualquiera</option>
+            <option value="">Cualquier tipo de propiedad</option>
             {Object.entries(PROPERTY_TYPE_LABELS).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
@@ -118,65 +115,65 @@ export const PropertyFilters = memo(function PropertyFilters({
         <Button type="submit" className="filters__submit">
           Buscar
         </Button>
-      </div>
-      <details
-        className="filters__more"
-        open={moreOpen}
-        onToggle={(event) => setMoreOpen(event.currentTarget.open)}
-      >
-        <summary>{advancedCount > 0 ? `Más filtros (${advancedCount})` : 'Más filtros'}</summary>
-        <div className="filters__more-body">
-          <div className="filters__secondary">
-            <label className="field">
-              Precio mínimo (Bs)
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={draft.minPrice ?? ''}
-                onChange={(event) => update('minPrice', numberOrUndefined(event.target.value))}
-              />
-            </label>
-            <label className="field">
-              Precio máximo (Bs)
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={draft.maxPrice ?? ''}
-                onChange={(event) => update('maxPrice', numberOrUndefined(event.target.value))}
-              />
-            </label>
-            <label className="field">
-              Dormitorios
-              <select
-                value={draft.bedrooms ?? ''}
-                onChange={(event) => applyNow('bedrooms', numberOrUndefined(event.target.value))}
-              >
-                <option value="">Cualquiera</option>
-                {[1, 2, 3, 4].map((count) => (
-                  <option key={count} value={count}>
-                    {count} o más
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <fieldset className="filters__features">
-            <legend>Características</legend>
-            {FEATURES.map((feature) => (
-              <label key={feature} className="chip">
+        <details
+          className="filters__more"
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+        >
+          <summary>{advancedCount > 0 ? `Más filtros (${advancedCount})` : 'Más filtros'}</summary>
+          <div className="filters__more-body">
+            <div className="filters__secondary">
+              <label className="field">
+                Precio mínimo (Bs)
                 <input
-                  type="checkbox"
-                  checked={draft.features.includes(feature)}
-                  onChange={() => toggleFeature(feature)}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={draft.minPrice ?? ''}
+                  onChange={(event) => update('minPrice', numberOrUndefined(event.target.value))}
                 />
-                {FEATURE_LABELS[feature]}
               </label>
-            ))}
-          </fieldset>
-        </div>
-      </details>
+              <label className="field">
+                Precio máximo (Bs)
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={draft.maxPrice ?? ''}
+                  onChange={(event) => update('maxPrice', numberOrUndefined(event.target.value))}
+                />
+              </label>
+              <label className="field">
+                Dormitorios
+                <select
+                  value={draft.bedrooms ?? ''}
+                  onChange={(event) => applyNow('bedrooms', numberOrUndefined(event.target.value))}
+                >
+                  <option value="">Cualquiera</option>
+                  {[1, 2, 3, 4].map((count) => (
+                    <option key={count} value={count}>
+                      {count} o más
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <fieldset className="filters__features">
+              <legend>Características</legend>
+              {FEATURES.map((feature) => (
+                <label key={feature} className="chip">
+                  <input
+                    type="checkbox"
+                    checked={draft.features.includes(feature)}
+                    onChange={() => toggleFeature(feature)}
+                  />
+                  {FEATURE_LABELS[feature]}
+                </label>
+              ))}
+            </fieldset>
+          </div>
+        </details>
+      </div>
       {hasActiveFilters(value) && (
         <div className="filters__actions">
           <Button
@@ -190,6 +187,13 @@ export const PropertyFilters = memo(function PropertyFilters({
     </form>
   )
 })
+
+/** Pestañas de operación como "Rent / Buy" del template, más "Todas" para no filtrar. */
+const OPERATION_TABS: { value: '' | keyof typeof OPERATION_LABELS; label: string }[] = [
+  { value: '', label: 'Todas' },
+  { value: 'RENT', label: OPERATION_LABELS.RENT },
+  { value: 'SALE', label: OPERATION_LABELS.SALE },
+]
 
 function numberOrUndefined(value: string): number | undefined {
   if (value === '') return undefined

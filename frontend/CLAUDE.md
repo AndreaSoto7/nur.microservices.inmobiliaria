@@ -31,8 +31,10 @@ Nunca se llama a un microservicio directo.
 
 Paleta, tokens, tipografía, estados de pantalla y accesibilidad: [`docs/convenciones-frontend.md`](../docs/convenciones-frontend.md). Síguelas en toda pantalla nueva.
 
-- Tokens en `src/index.css` (índigo `#1c1b3a`, amarillo `#f2b705`, zona `#b4235c`, fondo `#f5f6f2`) y la piel en `src/skin.css`. Estilos por zona: `catalog.css` (catálogo, mapa, ficha), `editor.css` (asistente de propiedad y galería), `visits.css` (visitas, avisos, diálogos).
-- Tipografía Barlow, empaquetada con `@fontsource/barlow` (sin fuentes externas: la CSP no las permite).
+- **Inspiración:** la parte pública sigue el template de Figma [Free Real Estate Website Template - Rent & Buy](https://www.figma.com/community/file/1310158712422902486) (FigmaCom, Figma Community, CC BY 4.0): cabecera blanca, portada con el buscador en tarjeta y pestañas Alquiler/Venta, zonas en círculos, tarjetas con etiquetas sobre la foto y fila de íconos, pie oscuro con dos tarjetas de acción. Se tomaron medidas, colores y tipografía, no sus fotos: la ciudad de la portada es un SVG propio (`HeroSkyline`). Los paneles siguen el template [TailAdmin](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard) (MIT: menú lateral, tarjetas con borde fino, insignias claras). No se usa Tailwind.
+- Tokens en `src/index.css` (rojo `#cc0001`, rosado `#efb0b0`, texto `#1c1c1e`, fondo `#f7f7f8`, pie `#1c1c1e`) y la piel en `src/skin.css`. Estilos por zona: `catalog.css` (catálogo, mapa, ficha), `editor.css` (asistente de propiedad y galería), `visits.css` (visitas, avisos, diálogos), `estate.css` (portada, buscador, zonas, tarjetas, marcadores del mapa y pie con el diseño del template de Figma) y `panel.css` (menú lateral, listas e insignias de los paneles con el estilo de TailAdmin). `estate.css` y `panel.css` se cargan al final y pisan lo anterior.
+- Tipografía Poppins, empaquetada con `@fontsource/poppins` (sin fuentes externas: la CSP no las permite).
+- **Paneles:** `shared/ui/PanelLayout` (dumb) arma el menú lateral y el contenido; `AgentLayout` y `AdminLayout` (smart) le pasan los `NavLink`. Una sección nueva del admin (por ejemplo, gestionar publicaciones) es un enlace más en `AdminLayout` y una ruta hija de `/admin`.
 - El contexto de diseño (para quién es, qué evitar) está en `PRODUCT.md`. Las skills de diseño del repo (`emil-design-eng`, `impeccable`, `design-taste-frontend`) lo leen.
 - Hover solo con `@media (hover: hover)`: en el celular, un toque dejaba el botón resaltado.
 
@@ -54,20 +56,20 @@ Paleta, tokens, tipografía, estados de pantalla y accesibilidad: [`docs/convenc
 
 ```
 frontend/src/
-  app/             raíz de composición: App.tsx (rutas), AppLayout (smart), components/AppHeader y UserMenu (dumb)
+  app/             raíz de composición: App.tsx (rutas), AppLayout (smart), components/AppHeader, UserMenu y AppFooter (dumb)
   core/            cliente HTTP (vía gateway), auth (token, refresh), rutas protegidas, modelos de la API
     api/           httpClient.ts (apiRequest; admite headers propios y FormData), problem.ts (ApiError a partir del problem+json), catalogApi.ts, propertiesApi.ts, favoritesApi.ts, notificationsApi.ts, visitsApi.ts, inquiriesApi.ts, leadsApi.ts, idempotency.ts
     auth/          tokenStore, session (refresh single-flight), authApi, AuthContext (useAuth), RequireAuth
     models/        tipos que reflejan contracts/openapi (identity.ts, listing.ts, notification.ts, visit.ts)
   shared/format/   fechas en hora local, formato de precio (Bs, / mes en alquiler), teléfono y etiquetas en español de tipos, operaciones, estados y extras
   shared/map/      mapConfig.ts: mosaicos de OpenStreetMap (VITE_MAP_TILE_URL), centro de Santa Cruz y alfiler
-  shared/ui/       dumbs genéricos: Button, TextField, SelectField, TextAreaField, FilterSelect, StatusBadge, Dialog (<dialog> modal), ContactLine, RowListSkeleton, ErrorMessage, LoadingState, Pagination, EmptyState, icons
+  shared/ui/       dumbs genéricos: Button, TextField, SelectField, TextAreaField, FilterSelect, StatusBadge, Dialog (<dialog> modal), ContactLine, RowListSkeleton, ErrorMessage, LoadingState, Pagination, EmptyState, PanelLayout (menú lateral de los paneles), icons
   test/            setup de Vitest, mocks de fetch y renderApp
   features/
     auth/          LoginPage, RegisterPage (smart) · LoginForm, RegisterForm (dumb) · useAuthActions (facade)
     catalog/
       containers/  CatalogPage.tsx                                          (smart)
-      components/  PropertyFilters  SortSelect  ZoneChips  PropertyRow  PropertyRowList  CatalogMap  PropertyRowsSkeleton   (dumb)
+      components/  CatalogHero  HeroSkyline  PropertyFilters  SortSelect  ZoneChips  PropertyRow  PropertyRowList  CatalogMap  PropertyRowsSkeleton   (dumb)
       useCatalog.ts                                                         (facade)
       catalogFilters.ts   filtros ↔ URL ↔ query del contrato (funciones puras, con tests)
     property-detail/
@@ -75,7 +77,7 @@ frontend/src/
       usePropertyDetail.ts (facade; un 404 es "ya no está disponible", no un error)
       usePropertyContact.ts (facade de solicitar visita y enviar consulta)
     agent/
-      AgentLayout.tsx   menú común del panel de agente (smart)
+      AgentLayout.tsx   menú lateral del panel de agente, sobre PanelLayout (smart)
       usePropertyTitles.ts   título de cada propiedad, que las consultas y las oportunidades no traen
       properties-admin/
         containers/  AgentPropertiesPage.tsx (smart)
@@ -102,7 +104,7 @@ frontend/src/
     notifications/
       containers/  NotificationsPage  NotificationsNavLink  NotificationToaster   (smart) · components/ NotificationList  NotificationToast   (dumb)
       useNotifications.ts   (facade de la página, del contador y de los últimos sin leer) · notificationToast.ts (qué anunciar, con tests)
-    admin/
+    admin/           AdminLayout.tsx: menú lateral de la administración, sobre PanelLayout (smart)
       containers/  AdminUsersPage   (smart) · components/ AdminUserRow  RolesForm   (dumb)
       useAdminUsers.ts (facade; rol y página en la URL)
     my-visits/
@@ -112,7 +114,7 @@ frontend/src/
 
 | Smart (container) | Dumbs que usa |
 |---|---|
-| `CatalogPage`: filtros en la URL, catálogo de listing vía `useCatalog` | `PropertyFilters` (`onFiltersChange`), `ZoneChips`, `SortSelect` (`onSortChange`), `PropertyRowList`, `CatalogMap` (`onActivate`, `onSelect`), `Pagination` |
+| `CatalogPage`: filtros en la URL, catálogo de listing vía `useCatalog` | `CatalogHero` (con `PropertyFilters` (`onFiltersChange`) adentro y los atajos Casas/Departamentos), `ZoneChips`, `SortSelect` (`onSortChange`), `PropertyRowList`, `CatalogMap` (`onActivate`, `onSelect`), `Pagination` |
 | `PropertyDetailPage` | `ImageGallery`, `PropertySpecs`, `FavoriteControl`, `PropertyContactSection` |
 | `PropertyContactSection` | `VisitRequestForm` (`onSubmitRequest`), `InquiryForm` (`onSubmitInquiry`) |
 | `NotificationsPage` | `NotificationList` (`onMarkRead`, `onRemove`), `Pagination` |
@@ -131,7 +133,7 @@ frontend/src/
 - Ruta `/` (pública). Los filtros viven en la URL (`?zone=…&operation=RENT&features=POOL,GARAGE&page=2`): se comparten, se recargan y funcionan con atrás/adelante. Lo inválido se descarta (`catalogFilters.ts`).
 - `PropertyFilters`: lo que se elige (operación, tipo, dormitorios, características) se aplica al momento; lo que se escribe (zona, precios) espera a "Buscar" o Enter. Si la URL cambia desde afuera (atajos de zona, limpiar, orden), el borrador vuelve a la URL. Filtrar vuelve a la página 1.
 - **Mapa:** `CatalogMap` (Leaflet + react-leaflet) muestra el precio de cada propiedad como marcador y encuadra los resultados. Al pasar por una fila se ilumina su precio. En el celular, "Ver mapa" lo abre a pantalla completa. Las propiedades sin coordenadas no aparecen y la lista lo avisa.
-- **Zona:** listing busca por parte del nombre, sin tildes ni mayúsculas (`uru` encuentra Urubó). `ZoneChips` ofrece las zonas de los resultados.
+- **Zona:** listing busca por parte del nombre, sin tildes ni mayúsculas (`uru` encuentra Urubó). `ZoneChips` ofrece las zonas de los resultados, en círculos con la portada de una propiedad de cada zona.
 - `keepPreviousData`: al cambiar de página se sigue viendo la anterior hasta que llega la nueva.
 - Las rutas de imágenes vienen relativas al gateway: `gatewayUrl()` de `core/config.ts` las vuelve absolutas. Si una foto no carga, la tarjeta muestra "Sin foto".
 - Detalle en `/properties/:propertyId` (`GET /api/v1/catalog/properties/{id}`): solo `PUBLISHED` o `RESERVED`; un 404 se muestra como "no disponible" y no se reintenta. El precio va junto al título; la tarjeta de al lado lleva la descripción ("Leer más" si es larga) y, debajo, cómo contactar. La galería tiene flechas y se desliza en el celular. "Solicitar una visita" y "Enviar una consulta" comparten `name` en `<details>`: abrir uno cierra el otro.
@@ -169,7 +171,7 @@ frontend/src/
 
 ## Administración de usuarios
 
-- Ruta `/admin/users`, solo con rol `ADMIN`. El filtro de rol y la página viven en la URL.
+- Ruta `/admin/users` (`/admin` lleva ahí), solo con rol `ADMIN`, dentro del menú lateral de `AdminLayout`. El filtro de rol y la página viven en la URL.
 - Sobre la propia cuenta no se ofrece desactivar ni quitarse el rol de administrador. Es comodidad de UI: la regla la hace cumplir identity (`USER_OWN_ACCOUNT_PROTECTED`).
 - La `key` de cada fila incluye roles y estado: al guardar, la fila se reinicia y el panel se cierra. Si falla, el panel sigue abierto para corregir.
 - Los cambios llegan a los demás servicios cuando la persona renueva su token, en 15 minutos como máximo, y la pantalla lo avisa.

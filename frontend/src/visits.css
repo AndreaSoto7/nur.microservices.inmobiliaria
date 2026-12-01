@@ -117,7 +117,7 @@
   background: var(--color-surface);
   border: 0;
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 60px rgb(28 27 58 / 28%);
+  box-shadow: 0 24px 60px rgb(16 24 40 / 28%);
 }
 
 .dialog[open] {
@@ -125,7 +125,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(28 27 58 / 45%);
+  background: rgb(16 24 40 / 45%);
   animation: backdrop-in 220ms ease;
 }
 
@@ -294,7 +294,7 @@
   pointer-events: auto;
   background: var(--color-brand);
   border-radius: var(--radius-lg);
-  box-shadow: 0 16px 40px rgb(28 27 58 / 28%);
+  box-shadow: 0 16px 40px rgb(16 24 40 / 28%);
   animation: toast-in 260ms var(--ease-out);
 }
 

@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { CloseIcon } from '../../../shared/ui/icons'
+import { gatewayUrl } from '../../../core/config'
+import { CloseIcon, PinIcon } from '../../../shared/ui/icons'
 import type { ZoneCount } from '../catalogView'
 
 interface ZoneChipsProps {
@@ -11,7 +12,10 @@ interface ZoneChipsProps {
   onClear: () => void
 }
 
-/** Dumb: atajos para filtrar por una zona de los resultados, o quitar el filtro de zona. */
+/**
+ * Dumb: atajos para filtrar por una zona de los resultados (círculos con la foto de una propiedad de la zona,
+ * como "Explore our listings" del template), o quitar el filtro de zona.
+ */
 export const ZoneChips = memo(function ZoneChips({
   zones,
   activeZone,
@@ -20,10 +24,10 @@ export const ZoneChips = memo(function ZoneChips({
 }: ZoneChipsProps) {
   if (activeZone) {
     return (
-      <div className="zone-chips">
-        <button type="button" className="zone-chip is-active" onClick={onClear}>
+      <div className="zone-filter">
+        <button type="button" className="zone-filter__chip" onClick={onClear}>
           Zona: {activeZone}
-          <CloseIcon className="zone-chip__icon" />
+          <CloseIcon className="zone-filter__icon" />
           <span className="visually-hidden">(quitar filtro)</span>
         </button>
       </div>
@@ -31,13 +35,27 @@ export const ZoneChips = memo(function ZoneChips({
   }
   if (zones.length < 2) return null
   return (
-    <div className="zone-chips" role="group" aria-label="Filtrar por zona">
-      {zones.map(({ zone, count }) => (
-        <button key={zone} type="button" className="zone-chip" onClick={() => onPick(zone)}>
-          {zone}
-          <span className="zone-chip__count">{count}</span>
-        </button>
-      ))}
-    </div>
+    <section className="zone-picker" aria-labelledby="zone-picker-title">
+      <h2 id="zone-picker-title" className="zone-picker__title">
+        Explora por zona
+      </h2>
+      <div className="zone-chips" role="group" aria-label="Filtrar por zona">
+        {zones.map(({ zone, count, coverImageUrl }) => (
+          <button key={zone} type="button" className="zone-chip" onClick={() => onPick(zone)}>
+            <span className="zone-chip__photo" aria-hidden="true">
+              {coverImageUrl ? (
+                <img src={gatewayUrl(coverImageUrl)} alt="" loading="lazy" />
+              ) : (
+                <PinIcon className="zone-chip__pin" />
+              )}
+            </span>
+            <span className="zone-chip__name">{zone}</span>
+            <span className="zone-chip__count">
+              {count === 1 ? '1 propiedad' : `${count} propiedades`}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 })
