@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: listing-service
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Propiedades, galería, favoritos y catálogo público de la Plataforma Inmobiliaria.
 
@@ -74,11 +74,22 @@ paths:
     get:
       tags: [properties]
       operationId: listMyProperties
-      summary: Listar mis propiedades (todos los estados)
+      summary: Listar mis propiedades, o todas si es ADMIN (todos los estados)
       security: [{ bearerAuth: [] }]
-      description: Solo `AGENT`. Devuelve únicamente las propiedades del agente del token.
+      description: |
+        `AGENT` o `ADMIN`. Con `scope=mine` (por defecto) devuelve las propiedades del usuario del token.
+        Con `scope=all`, solo `ADMIN`, devuelve las de todos los agentes, para moderar las publicaciones; se puede
+        filtrar por `agentId`. Un `AGENT` que pide `scope=all` recibe 403.
       parameters:
         - $ref: '#/components/parameters/CorrelationId'
+        - name: scope
+          in: query
+          description: '`mine` (por defecto) o `all` (solo `ADMIN`).'
+          schema: { type: string, enum: [mine, all], default: mine }
+        - name: agentId
+          in: query
+          description: Solo con `scope=all`. Filtra por el agente dueño.
+          schema: { type: string, format: uuid }
         - name: status
           in: query
           schema: { $ref: '#/components/schemas/PropertyStatus' }
@@ -106,9 +117,9 @@ paths:
     get:
       tags: [properties]
       operationId: getMyProperty
-      summary: Ver el detalle de una propiedad propia
+      summary: Ver el detalle de una propiedad propia (o cualquiera, si es ADMIN)
       security: [{ bearerAuth: [] }]
-      description: Solo `AGENT` dueño. Si la propiedad es de otro agente, responde 404.
+      description: '`AGENT` dueño o `ADMIN`. Si la propiedad es de otro agente, a un `AGENT` le responde 404.'
       responses:
         '200':
           description: Detalle
@@ -124,8 +135,8 @@ paths:
       summary: Editar título, descripción, precio y ubicación
       security: [{ bearerAuth: [] }]
       description: |
-        Reemplazo completo de los datos editables. Solo el agente dueño; no si está `SOLD` o `RENTED`.
-        Si está `PUBLISHED` o `RESERVED` publica `PropertyUpdated` y actualiza el catálogo.
+        Reemplazo completo de los datos editables. El agente dueño o un `ADMIN` (moderación); no si está `SOLD`
+        o `RENTED`. Si está `PUBLISHED` o `RESERVED` publica `PropertyUpdated` y actualiza el catálogo.
       requestBody:
         required: true
         content:
@@ -139,6 +150,21 @@ paths:
       responses:
         '204': { description: Editada }
         '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/NotOwner' }
+        '404': { $ref: '#/components/responses/PropertyNotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [properties]
+      operationId: deleteDraftProperty
+      summary: Eliminar un borrador
+      security: [{ bearerAuth: [] }]
+      description: |
+        El agente dueño o un `ADMIN`. Solo una propiedad en `DRAFT`: nunca se publicó, así que ningún otro servicio
+        la conoce y no publica eventos. Borra también sus fotos. Una propiedad que ya se publicó no se elimina: se
+        pausa (`409 PROPERTY_NOT_DELETABLE`).
+      responses:
+        '204': { description: Eliminada }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/NotOwner' }
         '404': { $ref: '#/components/responses/PropertyNotFound' }
@@ -173,7 +199,9 @@ paths:
       tags: [properties]
       operationId: publishProperty
       summary: Publicar (DRAFT o PAUSED → PUBLISHED)
-      description: Exige al menos una foto y dormitorios, baños y superficie. Publica `PropertyPublished`.
+      description: |
+        El agente dueño o un `ADMIN`. Exige al menos una foto y dormitorios, baños y superficie. Publica
+        `PropertyPublished`.
       security: [{ bearerAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/PropertyId' }, { $ref: '#/components/parameters/CorrelationId' }]
       responses:
@@ -187,7 +215,9 @@ paths:
       tags: [properties]
       operationId: pauseProperty
       summary: Pausar (PUBLISHED → PAUSED)
-      description: Sale del catálogo. Publica `PropertyPaused`.
+      description: |
+        El agente dueño o un `ADMIN` (moderación: la saca del catálogo). Publica `PropertyPaused`. Con una visita
+        confirmada que no terminó responde `409 PROPERTY_HAS_SCHEDULED_VISITS` (ADR 0008), también al `ADMIN`.
       security: [{ bearerAuth: [] }]
       parameters: [{ $ref: '#/components/parameters/PropertyId' }, { $ref: '#/components/parameters/CorrelationId' }]
       responses:
@@ -299,8 +329,9 @@ paths:
       operationId: getPropertyImage
       summary: Descargar una imagen (público)
       description: |
-        Responde 404 si la propiedad está en `DRAFT` o `PAUSED`, salvo que la pida el agente dueño con su token:
-        así puede revisar las fotos antes de publicar. En ese caso la respuesta es `Cache-Control: private, no-store`.
+        Responde 404 si la propiedad está en `DRAFT` o `PAUSED`, salvo que la pida el agente dueño o un `ADMIN` con
+        su token: así se revisan las fotos antes de publicar o al moderar. En ese caso la respuesta es
+        `Cache-Control: private, no-store`.
       security: [{}, { bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PropertyId'
@@ -633,7 +664,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotOwner:
-      description: '`PERMISSION_DENIED` (rol) o `PROPERTY_NOT_OWNER` (la propiedad es de otro agente)'
+      description: '`PERMISSION_DENIED` (rol) o `PROPERTY_NOT_OWNER` (la propiedad es de otro agente y quien llama no es `ADMIN`)'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -646,7 +677,7 @@ components:
       description: |
         Regla de negocio: `PROPERTY_INVALID_TRANSITION`, `PROPERTY_WITHOUT_IMAGES`, `PROPERTY_INCOMPLETE`,
         `PROPERTY_OPERATION_MISMATCH`, `PROPERTY_IMAGE_LIMIT`, `PROPERTY_LAST_IMAGE`,
-        `PROPERTY_HAS_SCHEDULED_VISITS` o `PROPERTY_CONCURRENT_UPDATE`.
+        `PROPERTY_HAS_SCHEDULED_VISITS`, `PROPERTY_NOT_DELETABLE` o `PROPERTY_CONCURRENT_UPDATE`.
         Editar una propiedad vendida o alquilada también es `PROPERTY_INVALID_TRANSITION`.
         Pausar una propiedad con una visita programada a futuro es `PROPERTY_HAS_SCHEDULED_VISITS` (ADR 0008).
         Quitar la única foto de una propiedad visible es `PROPERTY_LAST_IMAGE`.
@@ -726,6 +757,10 @@ components:
       required: [id, title, propertyType, operationType, status, price, zone, features]
       properties:
         id: { type: string, format: uuid }
+        agentId:
+          type: [string, 'null']
+          format: uuid
+          description: Agente dueño. Solo lo trae `GET /api/v1/properties`; en el catálogo y en favoritos es `null`.
         title: { type: string }
         propertyType: { $ref: '#/components/schemas/PropertyType' }
         operationType: { $ref: '#/components/schemas/OperationType' }
