@@ -8,7 +8,7 @@
 
 | Tipo | Qué se hizo | PR |
 |---|---|---|
-| feat | Rediseño visual: parte pública con el diseño del template de Figma "Rent & Buy" (cabecera blanca, portada con ciudad de noche y buscador con pestañas Alquiler/Venta, zonas en círculos con foto, tarjetas con etiquetas e íconos, precios del mapa en rojo, pie con tarjetas de acción) y paneles de agente y admin con el de TailAdmin (menú lateral con íconos, listas e insignias). Fuente Poppins, paleta roja y `PanelLayout` compartido. Solo presentación: lógica, filtros, mapa y rutas igual | _(pendiente)_ |
+| feat | Rediseño visual: parte pública con el diseño del template de Figma "Rent & Buy" (cabecera blanca, portada con ciudad de noche y buscador con pestañas Alquiler/Venta, zonas en círculos con foto, tarjetas con etiquetas e íconos, precios del mapa en rojo, pie con tarjetas de acción) y paneles de agente y admin con el de TailAdmin (menú lateral con íconos, listas e insignias). Fuente Poppins, paleta roja y `PanelLayout` compartido. Solo presentación: lógica, filtros, mapa y rutas igual | #141 |
 | feat | El frontend nuevo (antes `frontend-lab/`) reemplaza al anterior en `frontend/` y se sirve en el 5173: mapa, asistente de propiedad, visitas con contrapropuesta, contacto del interesado, aviso emergente de avisos nuevos, nombre y apellido. La CSP de nginx permite los mosaicos del mapa. Probado en Chrome contra el stack | _(pendiente)_ |
 | feat | Cabecera más limpia: enlace a Inicio, campanita de avisos y menú con el nombre del usuario para Favoritos, Mi cuenta y Cerrar sesión. Probado en navegador y a 390 px | #119 |
 | feat | Panel de administrador: lista de usuarios con filtro por rol, cambiar roles, desactivar y activar. Probado contra el stack real, en navegador y con CSP | #117 |
