@@ -8,7 +8,7 @@
 
 | Tipo | Qué se hizo | PR |
 |---|---|---|
-| feat | WebSocket de avisos (ADR 0009): `Upgrade: websocket` pasa solo en `GET /api/v1/notifications/stream`, sin los timeouts del servidor en esa conexión, y el token se lee también del subprotocolo `bearer.<jwt>` en esa ruta. Cualquier otro `Upgrade` se sigue borrando | _(pendiente)_ |
+| feat | WebSocket de avisos (ADR 0009): `Upgrade: websocket` pasa solo en `GET /api/v1/notifications/stream`, sin los timeouts del servidor en esa conexión, y el token se lee también del subprotocolo `bearer.<jwt>` en esa ruta. Cualquier otro `Upgrade` se sigue borrando | #144 |
 | docs | Contrato de identity: errores 400, 401 y 404 `GATEWAY_*` que responde el gateway | #34 |
 | chore | Scaffold: config validada, errores problem+json, `GET /health`, apagado limpio, Dockerfile y lint. Go 1.27 y Alpine 3.22, a registrar en el ADR de versiones | #35 |
 | feat | Cadena de middlewares: recover, correlation-id, logs JSON y borrado de `X-User-*` | #51 |
