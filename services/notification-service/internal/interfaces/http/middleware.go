@@ -46,6 +46,11 @@ func (s *statusRecorder) WriteHeader(status int) {
 	s.ResponseWriter.WriteHeader(status)
 }
 
+// Unwrap deja llegar al writer real: el WebSocket necesita tomar la conexión (Hijack) y quitarle los timeouts.
+func (s *statusRecorder) Unwrap() http.ResponseWriter {
+	return s.ResponseWriter
+}
+
 func (s *statusRecorder) Write(data []byte) (int, error) {
 	if s.status == 0 {
 		s.status = http.StatusOK

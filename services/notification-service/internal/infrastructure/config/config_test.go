@@ -38,6 +38,9 @@ func TestLoadUsesDefaults(t *testing.T) {
 	if !slices.Equal(cfg.KafkaBrokers, []string{"kafka:29092"}) {
 		t.Errorf("KafkaBrokers = %v", cfg.KafkaBrokers)
 	}
+	if !slices.Equal(cfg.WSAllowedOrigins, []string{"localhost:5173"}) {
+		t.Errorf("WSAllowedOrigins = %v", cfg.WSAllowedOrigins)
+	}
 }
 
 func TestLoadReadsEnvironment(t *testing.T) {
@@ -45,6 +48,7 @@ func TestLoadReadsEnvironment(t *testing.T) {
 	env["SERVICE_PORT"] = "9000"
 	env["SERVICE_ADDRESS"] = "10.0.0.5"
 	env["KAFKA_BOOTSTRAP_SERVERS"] = "a:9092, b:9092"
+	env["WS_ALLOWED_ORIGINS"] = "http://localhost:5173, https://app.example.com"
 
 	cfg, err := Load(envFrom(env))
 	if err != nil {
@@ -56,6 +60,9 @@ func TestLoadReadsEnvironment(t *testing.T) {
 	}
 	if !slices.Equal(cfg.KafkaBrokers, []string{"a:9092", "b:9092"}) {
 		t.Errorf("KafkaBrokers = %v", cfg.KafkaBrokers)
+	}
+	if !slices.Equal(cfg.WSAllowedOrigins, []string{"localhost:5173", "app.example.com"}) {
+		t.Errorf("WSAllowedOrigins = %v", cfg.WSAllowedOrigins)
 	}
 }
 
@@ -69,6 +76,8 @@ func TestLoadRejectsInvalidValues(t *testing.T) {
 		{"puerto fuera de rango", "SERVICE_PORT", "70000"},
 		{"Consul sin esquema", "CONSUL_HTTP_ADDR", "consul:8500"},
 		{"JWKS sin esquema", "JWKS_URL", "identity-service/jwks.json"},
+		{"origen del WebSocket sin esquema", "WS_ALLOWED_ORIGINS", "localhost:5173"},
+		{"origen del WebSocket con ruta", "WS_ALLOWED_ORIGINS", "http://localhost:5173/app"},
 	}
 
 	for _, tt := range tests {

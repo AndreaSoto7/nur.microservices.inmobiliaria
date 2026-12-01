@@ -111,19 +111,23 @@ func toPageResponse(page application.NotificationPage) pageResponse {
 	// make, no var: una lista vacía debe salir como [] y no como null.
 	items := make([]notificationResponse, 0, len(page.Items))
 	for _, view := range page.Items {
-		items = append(items, notificationResponse{
-			ID:         view.ID,
-			Type:       view.Type,
-			Message:    view.Message,
-			PropertyID: optional(view.PropertyID),
-			VisitID:    optional(view.VisitID),
-			CreatedAt:  formatTime(view.CreatedAt),
-			ReadAt:     optionalTime(view.ReadAt),
-		})
+		items = append(items, toNotificationResponse(view))
 	}
 	return pageResponse{
 		Data: items,
 		Page: pageMeta{Number: page.Number, Size: page.Size, TotalElements: page.TotalElements, TotalPages: page.TotalPages},
+	}
+}
+
+func toNotificationResponse(view application.NotificationView) notificationResponse {
+	return notificationResponse{
+		ID:         view.ID,
+		Type:       view.Type,
+		Message:    view.Message,
+		PropertyID: optional(view.PropertyID),
+		VisitID:    optional(view.VisitID),
+		CreatedAt:  formatTime(view.CreatedAt),
+		ReadAt:     optionalTime(view.ReadAt),
 	}
 }
 

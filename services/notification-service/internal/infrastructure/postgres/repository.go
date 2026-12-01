@@ -37,7 +37,7 @@ func (r *Repository) Ping(ctx context.Context) error {
 }
 
 // SaveForEvent guarda el aviso y el evento en una transacción. Si otra réplica ya procesó el evento, la
-// clave primaria lo detecta y no guarda nada.
+// clave primaria lo detecta y no guarda nada. En la misma transacción anuncia el aviso para el canal en vivo.
 func (r *Repository) SaveForEvent(ctx context.Context, eventID string, notification *domain.Notification) error {
 	err := pgx.BeginFunc(ctx, r.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO processed_events (event_id, processed_at) VALUES ($1, $2)
@@ -48,7 +48,10 @@ func (r *Repository) SaveForEvent(ctx context.Context, eventID string, notificat
 		if tag.RowsAffected() == 0 {
 			return nil
 		}
-		return upsert(ctx, tx, notification)
+		if err := upsert(ctx, tx, notification); err != nil {
+			return err
+		}
+		return notifyCreated(ctx, tx, notification)
 	})
 	if err != nil {
 		return fmt.Errorf("guardar el aviso del evento: %w", err)

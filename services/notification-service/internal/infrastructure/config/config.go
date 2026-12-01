@@ -20,6 +20,8 @@ type Config struct {
 	JWKSURL        string
 	JWTIssuer      string
 	JWTAudience    string
+	// WSAllowedOrigins son los hosts (host:puerto) del frontend que pueden abrir el WebSocket de avisos.
+	WSAllowedOrigins []string
 }
 
 // Load valida todas las variables y devuelve juntos todos los errores, para corregirlos de una vez.
@@ -27,15 +29,16 @@ func Load(getenv func(string) string) (Config, error) {
 	r := reader{getenv: getenv}
 
 	cfg := Config{
-		ServiceName:    r.text("SERVICE_NAME", "notification-service"),
-		ServicePort:    r.port("SERVICE_PORT", "8005"),
-		ServiceAddress: getenv("SERVICE_ADDRESS"),
-		ConsulAddr:     r.httpURL("CONSUL_HTTP_ADDR", "http://consul:8500"),
-		DatabaseURL:    r.required("DATABASE_URL"),
-		KafkaBrokers:   r.list("KAFKA_BOOTSTRAP_SERVERS"),
-		JWKSURL:        r.httpURL("JWKS_URL", "http://identity-service:8001/api/v1/auth/.well-known/jwks.json"),
-		JWTIssuer:      r.text("JWT_ISSUER", "identity-service"),
-		JWTAudience:    r.text("JWT_AUDIENCE", "inmobiliaria"),
+		ServiceName:      r.text("SERVICE_NAME", "notification-service"),
+		ServicePort:      r.port("SERVICE_PORT", "8005"),
+		ServiceAddress:   getenv("SERVICE_ADDRESS"),
+		ConsulAddr:       r.httpURL("CONSUL_HTTP_ADDR", "http://consul:8500"),
+		DatabaseURL:      r.required("DATABASE_URL"),
+		KafkaBrokers:     r.list("KAFKA_BOOTSTRAP_SERVERS"),
+		JWKSURL:          r.httpURL("JWKS_URL", "http://identity-service:8001/api/v1/auth/.well-known/jwks.json"),
+		JWTIssuer:        r.text("JWT_ISSUER", "identity-service"),
+		JWTAudience:      r.text("JWT_AUDIENCE", "inmobiliaria"),
+		WSAllowedOrigins: r.originHosts("WS_ALLOWED_ORIGINS", "http://localhost:5173"),
 	}
 
 	if err := errors.Join(r.errs...); err != nil {
@@ -91,4 +94,23 @@ func (r *reader) list(key string) []string {
 		}
 	}
 	return items
+}
+
+// originHosts lee orígenes completos (como los de CORS del gateway) y devuelve su host:puerto, que es lo que
+// compara la librería de WebSocket.
+func (r *reader) originHosts(key, fallback string) []string {
+	var hosts []string
+	for item := range strings.SplitSeq(r.text(key, fallback), ",") {
+		origin := strings.TrimSpace(item)
+		if origin == "" {
+			continue
+		}
+		parsed, err := url.Parse(origin)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.Path != "" {
+			r.errs = append(r.errs, fmt.Errorf("%s=%q: cada origen debe ser http(s)://host[:puerto]", key, origin))
+			continue
+		}
+		hosts = append(hosts, parsed.Host)
+	}
+	return hosts
 }

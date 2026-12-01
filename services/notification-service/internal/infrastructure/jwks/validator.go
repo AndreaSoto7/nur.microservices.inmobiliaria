@@ -44,6 +44,13 @@ func NewValidator(keys KeyProvider, issuer, audience string, now func() time.Tim
 
 // Validate devuelve el usuario del token (`sub`). El error envuelve ErrInvalidToken o ErrKeysUnavailable.
 func (v *Validator) Validate(ctx context.Context, tokenString string) (string, error) {
+	userID, _, err := v.ValidateSession(ctx, tokenString)
+	return userID, err
+}
+
+// ValidateSession es Validate más el vencimiento del token: una conexión en vivo dura más que una request, y
+// se cierra cuando el token vence.
+func (v *Validator) ValidateSession(ctx context.Context, tokenString string) (string, time.Time, error) {
 	var claims jwt.RegisteredClaims
 	_, err := v.parser.ParseWithClaims(tokenString, &claims, func(token *jwt.Token) (any, error) {
 		// typ separa los dos tokens de identity: un refresh token (rt+jwt) nunca pasa como acceso.
@@ -58,14 +65,15 @@ func (v *Validator) Validate(ctx context.Context, tokenString string) (string, e
 	})
 	switch {
 	case errors.Is(err, ErrKeysUnavailable):
-		return "", fmt.Errorf("validar el token: %w", err)
+		return "", time.Time{}, fmt.Errorf("validar el token: %w", err)
 	case err != nil:
-		return "", fmt.Errorf("%w: %w", ErrInvalidToken, err)
+		return "", time.Time{}, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
 	// El sub identifica al dueño de los avisos: sin un UUID válido no hay de quién leerlos.
 	parsed, err := uuid.Parse(claims.Subject)
 	if err != nil {
-		return "", fmt.Errorf("%w: sub inválido", ErrInvalidToken)
+		return "", time.Time{}, fmt.Errorf("%w: sub inválido", ErrInvalidToken)
 	}
-	return parsed.String(), nil
+	// WithExpirationRequired garantiza que exp existe.
+	return parsed.String(), claims.ExpiresAt.Time, nil
 }

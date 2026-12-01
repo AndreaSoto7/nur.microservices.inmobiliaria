@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/AndreaSoto7/nur.microservices.inmobiliaria/services/notification-service/internal/application"
@@ -78,13 +79,21 @@ func run(logger *slog.Logger) error {
 	stopRegistration := startRegistration(ctx, cfg, logger)
 	keys := jwks.NewKeySet(cfg.JWKSURL, time.Now)
 	go keys.Run(ctx, jwks.RefreshInterval, logger)
+	validator := jwks.NewValidator(keys, cfg.JWTIssuer, cfg.JWTAudience, time.Now)
+	feed := startFeed(ctx, cfg, logger)
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		Logger:    logger,
 		Ready:     repository.Ping,
-		Validator: jwks.NewValidator(keys, cfg.JWTIssuer, cfg.JWTAudience, time.Now),
+		Validator: validator,
 		List:      application.NewListNotifications(repository),
 		MarkRead:  application.NewMarkNotificationRead(repository, time.Now),
 		Delete:    application.NewDeleteNotification(repository),
+		Stream: httpapi.StreamDependencies{
+			Validator:      validator,
+			Feed:           feed,
+			AllowedOrigins: cfg.WSAllowedOrigins,
+			Now:            time.Now,
+		},
 	})
 
 	stopConsumer := startConsumer(ctx, cfg, repository, logger)
@@ -93,6 +102,8 @@ func run(logger *slog.Logger) error {
 	return serve(ctx, listener, router, func() {
 		stopRegistration()
 		stopConsumer()
+		// Las conexiones en vivo no las espera Shutdown: se cierran aquí con 1001 y el cliente se reconecta.
+		feed.Close()
 	})
 }
 
@@ -125,6 +136,22 @@ func startConsumer(ctx context.Context, cfg config.Config, repository *postgres.
 			logger.Warn("el consumidor no terminó a tiempo")
 		}
 	}
+}
+
+// startFeed arma el reparto de avisos en vivo y la escucha de la base que lo alimenta (ADR 0009). La escucha usa
+// una conexión propia, fuera del pool: LISTEN la ocupa mientras dure.
+func startFeed(ctx context.Context, cfg config.Config, logger *slog.Logger) *application.Feed {
+	feed := application.NewFeed()
+	connect := func(ctx context.Context) (*pgx.Conn, error) {
+		conn, err := pgx.Connect(ctx, cfg.DatabaseURL)
+		if err != nil {
+			// El error de pgx podría incluir partes de la URL, que lleva la contraseña.
+			return nil, errors.New("no se pudo abrir la conexión de escucha")
+		}
+		return conn, nil
+	}
+	go postgres.NewListener(connect, feed, logger).Run(ctx)
+	return feed
 }
 
 // retryUntil reintenta mientras la dependencia termina de levantar: el compose espera a que la base esté

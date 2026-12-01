@@ -1,13 +1,13 @@
 # notification-service — Go
 
-Instrucciones para trabajar en este servicio. Complementa al `CLAUDE.md` raíz, que siempre aplica. Decisión: [ADR 0007](../../docs/adr/0007-retomar-notification-service.md).
+Instrucciones para trabajar en este servicio. Complementa al `CLAUDE.md` raíz, que siempre aplica. Decisiones: [ADR 0007](../../docs/adr/0007-retomar-notification-service.md) y [ADR 0009](../../docs/adr/0009-avisos-en-tiempo-real-websocket.md) (avisos en vivo).
 
 ## Ficha
 
 | | |
 |---|---|
 | Responsable | @Tiesol |
-| Stack | Go 1.27, `net/http`, `log/slog`, `pgx`, `segmentio/kafka-go`, `golang-jwt/jwt/v5` |
+| Stack | Go 1.27, `net/http`, `log/slog`, `pgx`, `segmentio/kafka-go`, `golang-jwt/jwt/v5`, `coder/websocket` (avisos en vivo, ADR 0009) |
 | Puerto | 8005 |
 | Base | `notification` (PostgreSQL 17) → [`docs/base-de-datos/notification-service.md`](../../docs/base-de-datos/notification-service.md) |
 | API | [`contracts/openapi/notification-service.yaml`](../../contracts/openapi/notification-service.yaml) |
@@ -40,6 +40,7 @@ Instrucciones para trabajar en este servicio. Complementa al `CLAUDE.md` raíz, 
 | Comando | `MarkNotificationRead` | `PATCH /api/v1/notifications/{notificationId}` |
 | Comando | `DeleteNotification` (solo su destinatario; el evento no lo recrea) | `DELETE /api/v1/notifications/{notificationId}` |
 | Consulta | `ListNotifications` | `GET /api/v1/notifications`, con `page`, `size` y `unread` |
+| Consulta en vivo | `Feed` (Observer) | `GET /api/v1/notifications/stream` (WebSocket, ADR 0009) |
 
 ## Eventos que consume
 
@@ -68,6 +69,14 @@ Consumer group `notification-service`, desde el principio de cada topic: `identi
 - **DLQ:** copia el mensaje entero, con el motivo, el topic, la partición y el offset en los headers. Por eso `identity.user.events.dlq` también lleva email y nombre, con la misma retención por defecto que su topic. El motivo es fijo: el detalle del error va solo al log.
 - **`VisitCancelled` avisa a la otra parte:** quien canceló ya lo sabe. Un `actor` desconocido no avisa a nadie.
 
+## Avisos en vivo (ADR 0009)
+
+- **Canal:** `GET /api/v1/notifications/stream`, WebSocket con el subprotocolo `inmobiliaria.notifications.v1`. El token llega como segundo subprotocolo `bearer.<jwt>` (o en `Authorization`); las dos formas juntas, o dos tokens, dan 401. Nunca se devuelve el token. Solo desde `WS_ALLOWED_ORIGINS`.
+- **Reparto entre réplicas:** `SaveForEvent` hace `pg_notify('notification_created', …)` en la misma transacción que guarda el aviso: PostgreSQL lo entrega solo si confirma. Cada réplica escucha con `postgres.Listener` (conexión propia, reintento con espera creciente) y se lo pasa a `application.Feed`.
+- **`Feed`:** hasta 5 conexiones por usuario (la sexta se cierra con `1008`); 16 avisos en espera por conexión, y si se llena se descartan (el cliente recupera todo con la lista).
+- **Conexión:** ping cada 25 s; se cierra con `4001` al vencer el token y con `1001` al apagarse la réplica (`Feed.Close`, antes del `Shutdown` del HTTP, que no espera a las conexiones tomadas). Lo que mande el cliente se descarta; más de 1 KB corta la conexión.
+- El handler quita los timeouts del servidor solo en esa conexión (`http.ResponseController`), y `statusRecorder` tiene `Unwrap` para que el WebSocket pueda tomarla.
+
 ## Estructura
 
 ```
@@ -75,15 +84,15 @@ services/notification-service/
   cmd/notification-service/main.go   wiring: config, base, Kafka, HTTP, Consul; graceful shutdown
   internal/
     domain/                          Notification, NotificationType, errores, NotificationRepository
-    application/                     EventPolicies, NotifyOnEvent, MarkNotificationRead, ListNotifications
+    application/                     EventPolicies, NotifyOnEvent, MarkNotificationRead, ListNotifications, Feed
                                      y sus puertos: IdempotentNotificationStore, NotificationReader
     infrastructure/
-      postgres/                      repositorio con pgx y migraciones embebidas
+      postgres/                      repositorio con pgx, migraciones embebidas y Listener (LISTEN/NOTIFY)
       kafka/                         consumidor, traductor de eventos y DLQ
       consul/                        registro, repetición cada 60 s y baja
       jwks/                          validación del access token con el JWKS de identity
       config/                        variables de entorno
-    interfaces/http/                 handlers, DTOs, middleware (JWT, correlation-id, problem+json), health
+    interfaces/http/                 handlers, DTOs, middleware (JWT, correlation-id, problem+json), health y WebSocket
   go.mod  go.sum  .env.example  Dockerfile  README.md
 ```
 
@@ -114,10 +123,10 @@ Sigue la rule `service-discovery`, sin el SDK de Consul:
 ## Tests
 
 - **Dominio y aplicación:** puros, con un repositorio en memoria.
-- **HTTP:** `httptest`, con JWT firmado en el test y un JWKS falso.
+- **HTTP:** `httptest`, con JWT firmado en el test y un JWKS falso. El WebSocket se prueba con un cliente real (`coder/websocket`) contra `httptest.NewServer`: aviso entregado, token, origen y los cierres `4001`, `1001` y `1008`.
 - **Consumidor:** lector y DLQ falsos: duplicados, eventos desconocidos, reintentos y DLQ.
 - **Consul:** servidor falso que verifica el body del `PUT`.
-- **Repositorio:** contra PostgreSQL real, con `TEST_DATABASE_URL`. Sin esa variable, el test se salta.
+- **Repositorio:** contra PostgreSQL real, con `TEST_DATABASE_URL`. Sin esa variable, el test se salta. Incluye que el aviso guardado llegue al `Listener` una sola vez.
 
 ## Comandos
 

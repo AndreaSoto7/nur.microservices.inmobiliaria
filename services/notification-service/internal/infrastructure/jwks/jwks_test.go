@@ -116,6 +116,21 @@ func sign(t *testing.T, values jwt.MapClaims, mutate func(*jwt.Token), key any) 
 	return signed
 }
 
+func TestValidateSessionReturnsTheTokenExpiry(t *testing.T) {
+	validator, _ := newValidator(newFakeIdentity(t, publicJWK(testKid, &signingKey.PublicKey)), newClock())
+
+	user, expiresAt, err := validator.ValidateSession(context.Background(), sign(t, claims(), nil, signingKey))
+	if err != nil {
+		t.Fatalf("ValidateSession() error = %v", err)
+	}
+	if user != userID {
+		t.Errorf("usuario = %q", user)
+	}
+	if want := testNow.Add(15 * time.Minute).Truncate(time.Second); !expiresAt.Equal(want) {
+		t.Errorf("vence = %v, quería %v", expiresAt, want)
+	}
+}
+
 func TestValidTokenReturnsTheUser(t *testing.T) {
 	validator, _ := newValidator(newFakeIdentity(t, publicJWK(testKid, &signingKey.PublicKey)), newClock())
 
