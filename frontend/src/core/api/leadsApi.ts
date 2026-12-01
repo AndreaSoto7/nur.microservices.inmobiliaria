@@ -17,11 +17,12 @@ export const leadsApi = {
   },
 
   /** Las notas en el orden en que se escribieron; 100 alcanzan para el seguimiento de una oportunidad. */
-  followUps: (leadId: string, signal?: AbortSignal) =>
-    apiRequest<Page<LeadFollowUp>>(`${leadPath(leadId)}/follow-ups?size=100&sort=createdAt,asc`, {
-      auth: true,
-      signal,
-    }),
+  /** Las notas de una oportunidad, de la más antigua a la más nueva, de a una página. */
+  followUps: (leadId: string, page: number, size: number, signal?: AbortSignal) =>
+    apiRequest<Page<LeadFollowUp>>(
+      `${leadPath(leadId)}/follow-ups?page=${page}&size=${size}&sort=createdAt,asc`,
+      { auth: true, signal },
+    ),
 
   addFollowUp: (leadId: string, note: string, idempotencyKey: string) =>
     apiRequest<CreatedResponse>(`${leadPath(leadId)}/follow-ups`, {

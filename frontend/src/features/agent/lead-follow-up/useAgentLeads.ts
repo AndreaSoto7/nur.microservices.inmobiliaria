@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useIdempotencyKey } from '../../../core/api/idempotency'
 import { leadsApi } from '../../../core/api/leadsApi'
@@ -71,15 +71,26 @@ export function useAgentLeads() {
   }
 }
 
-/** Facade de las notas de una oportunidad: se piden recién cuando el agente las abre. */
+/** Notas por página dentro de una oportunidad: alcanzan para leerlas sin que el panel crezca de más. */
+const NOTES_PAGE_SIZE = 10
+
+/**
+ * Facade de las notas de una oportunidad: se piden recién cuando el agente las abre, de a una página. La
+ * página vive en el panel y no en la URL: puede haber varias oportunidades abiertas a la vez.
+ */
 export function useLeadNotes(leadId: string) {
+  const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ['lead-notes', leadId],
-    queryFn: ({ signal }) => leadsApi.followUps(leadId, signal),
+    queryKey: ['lead-notes', leadId, page],
+    queryFn: ({ signal }) => leadsApi.followUps(leadId, page, NOTES_PAGE_SIZE, signal),
+    placeholderData: keepPreviousData,
   })
   return {
     notes: query.data?.data,
     total: query.data?.page.totalElements ?? 0,
+    page: query.data?.page.number ?? page,
+    totalPages: query.data?.page.totalPages ?? 1,
+    goToPage: setPage,
     loading: query.isPending,
     error: query.error ? errorMessage(query.error) : undefined,
   }
